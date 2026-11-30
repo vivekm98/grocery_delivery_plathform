@@ -82,7 +82,7 @@ class SendOTPView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if purpose == "reset" and not User.objects.filter(email__iexact=email).exists():
+        if purpose in ("reset","login") and not User.objects.filter(email__iexact=email).exists():
             return Response(
                 {"email": ["No account found with this email."]},
                 status=status.HTTP_404_NOT_FOUND,

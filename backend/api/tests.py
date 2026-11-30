@@ -162,14 +162,14 @@ class GroceryPlatformAPITests(APITestCase):
     def test_otp_resend_cooldown_enforced(self):
         first = self.client.post(
             "/api/otp/send/",
-            {"email": "cooldown@example.com"},
+            {"email": "cooldown@example.com", "purpose": "register"},
             format="json",
         )
         self.assertEqual(first.status_code, status.HTTP_200_OK)
 
         second = self.client.post(
             "/api/otp/send/",
-            {"email": "cooldown@example.com"},
+            {"email": "cooldown@example.com", "purpose": "register"},
             format="json",
         )
         self.assertEqual(second.status_code, status.HTTP_429_TOO_MANY_REQUESTS)

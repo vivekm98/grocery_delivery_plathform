@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ShoppingBag, ShoppingCart, Package, LogOut, Home, Store } from "lucide-react";
 import { AuthContext } from "./AuthProvider";
 import { useCart } from "./CartContext";
+import { useToast } from "./ToastContext";
 import axiosInstance from "./axiosInstance";
 
 const Header = () => {
   const { isLoggedIn, setIsLoggedIn } = useContext(AuthContext);
   const { cartCount } = useCart();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -82,31 +84,33 @@ const Header = () => {
               </Link>
             </li>
 
-            {isLoggedIn && (
-              <>
-                <li className="nav-item">
-                  <Link
-                    className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/cart")}`}
-                    to="/cart"
-                  >
-                    <ShoppingCart size={16} />
-                    <span>Cart</span>
-                    {cartCount > 0 && (
-                      <span className="badge bg-success rounded-pill ms-1">{cartCount}</span>
-                    )}
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <Link
-                    className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/orders")}`}
-                    to="/orders"
-                  >
-                    <Package size={16} />
-                    <span>Orders</span>
-                  </Link>
-                </li>
-              </>
-            )}
+            <li className="nav-item">
+              <Link
+                className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/cart")}`}
+                to="/cart"
+                onClick={() => {
+                  if (!isLoggedIn) showToast("Please sign in to view your cart.", "error");
+                }}
+              >
+                <ShoppingCart size={16} />
+                <span>Cart</span>
+                {isLoggedIn && cartCount > 0 && (
+                  <span className="badge bg-success rounded-pill ms-1">{cartCount}</span>
+                )}
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link
+                className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/orders")}`}
+                to="/orders"
+                onClick={() => {
+                  if (!isLoggedIn) showToast("Please sign in to view your orders.", "error");
+                }}
+              >
+                <Package size={16} />
+                <span>Orders</span>
+              </Link>
+            </li>
 
             <li className="nav-item ms-lg-2 mt-2 mt-lg-0 d-flex gap-2">
               {isLoggedIn ? (

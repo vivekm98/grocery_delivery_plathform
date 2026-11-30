@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import axiosInstance from "./axiosInstance";
 import { useNavigate } from "react-router-dom";
 import { Search, Plus, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
@@ -21,6 +21,7 @@ const Dashboard = () => {
   const [productsLoading, setProductsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const productsSectionRef = useRef(null);
   const { showToast } = useToast();
   const { isLoggedIn } = useContext(AuthContext);
   const { refreshCartCount } = useCart();
@@ -71,7 +72,11 @@ const Dashboard = () => {
             setHasPrev(Boolean(data.previous));
           }
         })
-        .catch(() => {
+        .catch((err) => {
+          if (err.response?.status === 404 && page > 1) {
+            setPage(1);
+            return;
+          }
           showToast("Failed to load products.", "error");
         })
         .finally(() => {
@@ -238,7 +243,7 @@ const Dashboard = () => {
         </section>
 
         {/* PRODUCTS + FILTER PILLS */}
-        <section className="mb-4">
+        <section ref={productsSectionRef} className="mb-4" style={{ scrollMarginTop: "80px" }}>
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div className="d-flex align-items-center gap-2">
               <h4 className="fw-bold mb-0">Fresh Groceries</h4>
@@ -248,9 +253,8 @@ const Dashboard = () => {
             </div>
             <div className="d-flex flex-wrap gap-2">
               <button
-                className={`btn btn-sm rounded-pill px-3 fw-semibold ${
-                  selectedCategoryId === "all" ? "btn-success" : "btn-light border"
-                }`}
+                className={`btn btn-sm rounded-pill px-3 fw-semibold ${selectedCategoryId === "all" ? "btn-success" : "btn-light border"
+                  }`}
                 onClick={() => handleCategoryChange("all")}
               >
                 All
@@ -258,9 +262,8 @@ const Dashboard = () => {
               {categories.map((cat) => (
                 <button
                   key={cat.id}
-                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${
-                    selectedCategoryId === cat.id ? "btn-success" : "btn-light border"
-                  }`}
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${selectedCategoryId === cat.id ? "btn-success" : "btn-light border"
+                    }`}
                   onClick={() => handleCategoryChange(cat.id)}
                 >
                   {cat.name}
@@ -269,7 +272,7 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {productsLoading ? (
+          {productsLoading && products.length === 0 ? (
             <div className="text-center py-5">
               <div className="spinner-border text-success spinner-border-sm"></div>
             </div>
@@ -279,7 +282,7 @@ const Dashboard = () => {
             </div>
           ) : (
             <>
-              <div className="row g-3">
+              <div className={`row g-3 ${productsLoading ? "opacity-50" : ""}`} style={{ transition: "opacity 0.2s" }}>
                 {products.map((product) => (
                   <div key={product.id} className="col-6 col-md-4 col-lg-3">
                     <div
@@ -340,8 +343,11 @@ const Dashboard = () => {
                 <div className="d-flex justify-content-center align-items-center gap-3 mt-4 pt-2">
                   <button
                     className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
-                    disabled={!hasPrev}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={productsLoading || !hasPrev || page <= 1}
+                    onClick={() => {
+                      setPage((p) => Math.max(1, p - 1));
+                      productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
                   >
                     <ChevronLeft size={16} />
                     <span>Previous</span>
@@ -353,8 +359,11 @@ const Dashboard = () => {
 
                   <button
                     className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
-                    disabled={!hasNext}
-                    onClick={() => setPage((p) => p + 1)}
+                    disabled={productsLoading || !hasNext || page >= totalPages}
+                    onClick={() => {
+                      setPage((p) => Math.min(totalPages, p + 1));
+                      productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
                   >
                     <span>Next</span>
                     <ChevronRight size={16} />

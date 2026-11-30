@@ -310,3 +310,20 @@ class GroceryPlatformAPITests(APITestCase):
         self.assertTrue(ok_res.data["verified"])
         self.assertIn("access", ok_res.data)
         self.assertIn("refresh", ok_res.data)
+
+
+def test_register_rate_limiting_returns_429(self):
+    for i in range(5):
+        res = self.client.post(
+            "/api/register/",
+            {"email": f"bot{i}@example.com", "password": "password123", "otp": "000000"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    blocked = self.client.post(
+        "/api/register/",
+        {"email": "bot5@example.com", "password": "password123", "otp": "000000"},
+        format="json",
+    )
+    self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)

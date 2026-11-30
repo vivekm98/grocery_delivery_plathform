@@ -1,0 +1,13 @@
+project-includes = ["backend"]
+project-excludes = [
+    "backend/env",
+    "backend/staticfiles",
+    "frontend-react",
+]
+search-path = ["backend"]
+site-package-path = ["backend/env/Lib/site-packages"]
+python-interpreter = "backend/env/Scripts/python.exe"
+
+[errors]
+bad-override = false
+missing-attribute = false

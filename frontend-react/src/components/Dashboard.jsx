@@ -1,67 +1,130 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import axiosInstance from "./axiosInstance";
 import { useNavigate } from "react-router-dom";
-import { Search, Plus, Sparkles } from "lucide-react";
+import { Search, Plus, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import Footer from "./Footer";
 import { useToast } from "./ToastContext";
+import { AuthContext } from "./AuthProvider";
+import { useCart } from "./CartContext";
 
 const Dashboard = () => {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [posters, setPosters] = useState([]);
   const [search, setSearch] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("all");
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [hasPrev, setHasPrev] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [productsLoading, setProductsLoading] = useState(false);
 
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { isLoggedIn } = useContext(AuthContext);
+  const { refreshCartCount } = useCart();
 
+  // Fetch categories and posters once
   useEffect(() => {
     Promise.all([
       axiosInstance.get("/categories/"),
-      axiosInstance.get("/products/?limit=12"),
       axiosInstance.get("/posters/"),
     ])
-      .then(([catRes, prodRes, posterRes]) => {
+      .then(([catRes, posterRes]) => {
         setCategories(catRes.data || []);
-        setProducts(prodRes.data.results || prodRes.data || []);
         setPosters(posterRes.data || []);
       })
       .catch(() => {
-        showToast("Failed to load store items.", "error");
+        showToast("Failed to load categories.", "error");
       })
       .finally(() => {
         setLoading(false);
       });
   }, [showToast]);
 
+  // Fetch paginated products whenever page, category, or search changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setProductsLoading(true);
+      const params = new URLSearchParams({ page: String(page) });
+      if (selectedCategoryId !== "all") {
+        params.append("category", String(selectedCategoryId));
+      }
+      if (search.trim()) {
+        params.append("search", search.trim());
+      }
+
+      axiosInstance
+        .get(`/products/?${params.toString()}`)
+        .then((prodRes) => {
+          const data = prodRes.data;
+          if (Array.isArray(data)) {
+            setProducts(data);
+            setTotalCount(data.length);
+            setHasNext(false);
+            setHasPrev(false);
+          } else {
+            setProducts(data.results || []);
+            setTotalCount(data.count || 0);
+            setHasNext(Boolean(data.next));
+            setHasPrev(Boolean(data.previous));
+          }
+        })
+        .catch(() => {
+          showToast("Failed to load products.", "error");
+        })
+        .finally(() => {
+          setProductsLoading(false);
+        });
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [page, selectedCategoryId, search, showToast]);
+
   const filteredCategories = categories.filter((cat) =>
     cat.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const handleCategoryChange = (catId) => {
+    setSelectedCategoryId(catId);
+    setPage(1);
+  };
+
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    setPage(1);
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (filteredCategories.length > 0) {
+    if (filteredCategories.length > 0 && products.length === 0) {
       navigate(`/category/${filteredCategories[0].id}`);
     }
   };
 
   const handleAddToCart = async (e, productId, productName) => {
     e.stopPropagation();
+    if (!isLoggedIn) {
+      showToast("Please sign in to add items to your cart.", "error");
+      navigate("/login");
+      return;
+    }
+
     try {
       await axiosInstance.post("/cart/add/", {
         product_id: productId,
         quantity: 1,
       });
+      await refreshCartCount();
       showToast(`${productName} added to cart!`);
     } catch {
-      showToast("Please login first to add items.", "error");
+      showToast("Please sign in to continue.", "error");
       navigate("/login");
     }
   };
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / 8));
 
   if (loading) {
     return (
@@ -92,7 +155,7 @@ const Dashboard = () => {
                 type="text"
                 placeholder="Search categories or fresh products..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
               <button type="submit" className="btn btn-fm-primary rounded-pill px-4 py-2">
                 Search
@@ -174,73 +237,131 @@ const Dashboard = () => {
           )}
         </section>
 
-        {/* PRODUCTS */}
+        {/* PRODUCTS + FILTER PILLS */}
         <section className="mb-4">
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <h4 className="fw-bold mb-0">Popular Groceries</h4>
-            <span className="text-muted small">{filteredProducts.length} items</span>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div className="d-flex align-items-center gap-2">
+              <h4 className="fw-bold mb-0">Fresh Groceries</h4>
+              <span className="badge bg-light text-muted border rounded-pill">
+                {totalCount} items
+              </span>
+            </div>
+            <div className="d-flex flex-wrap gap-2">
+              <button
+                className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+                  selectedCategoryId === "all" ? "btn-success" : "btn-light border"
+                }`}
+                onClick={() => handleCategoryChange("all")}
+              >
+                All
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+                    selectedCategoryId === cat.id ? "btn-success" : "btn-light border"
+                  }`}
+                  onClick={() => handleCategoryChange(cat.id)}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {filteredProducts.length === 0 ? (
+          {productsLoading ? (
+            <div className="text-center py-5">
+              <div className="spinner-border text-success spinner-border-sm"></div>
+            </div>
+          ) : products.length === 0 ? (
             <div className="fm-card p-5 text-center text-muted">
-              No products found matching your search.
+              No products found matching your filter.
             </div>
           ) : (
-            <div className="row g-3">
-              {filteredProducts.map((product) => (
-                <div key={product.id} className="col-6 col-md-4 col-lg-3">
-                  <div
-                    className="fm-card fm-card-hover h-100 d-flex flex-column overflow-hidden"
-                    style={{ cursor: "pointer" }}
-                    onClick={() => navigate(`/product/${product.id}`)}
-                  >
-                    <div className="bg-light position-relative p-3 text-center" style={{ height: "190px" }}>
-                      {product.image ? (
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          className="h-100 w-100"
-                          style={{ objectFit: "contain" }}
-                        />
-                      ) : (
-                        <div className="h-100 d-flex align-items-center justify-content-center text-muted small">
-                          No Image
-                        </div>
-                      )}
-                      {product.stock === 0 ? (
-                        <span className="badge bg-danger position-absolute top-0 end-0 m-2 rounded-pill">
-                          Out of Stock
-                        </span>
-                      ) : product.stock <= 5 ? (
-                        <span className="badge bg-warning text-dark position-absolute top-0 end-0 m-2 rounded-pill">
-                          Only {product.stock} left
-                        </span>
-                      ) : null}
-                    </div>
+            <>
+              <div className="row g-3">
+                {products.map((product) => (
+                  <div key={product.id} className="col-6 col-md-4 col-lg-3">
+                    <div
+                      className="fm-card fm-card-hover h-100 d-flex flex-column overflow-hidden"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => navigate(`/product/${product.id}`)}
+                    >
+                      <div className="bg-light position-relative p-3 text-center" style={{ height: "190px" }}>
+                        {product.image ? (
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            className="h-100 w-100"
+                            style={{ objectFit: "contain" }}
+                          />
+                        ) : (
+                          <div className="h-100 d-flex align-items-center justify-content-center text-muted small">
+                            No Image
+                          </div>
+                        )}
+                        {product.stock === 0 ? (
+                          <span className="badge bg-danger position-absolute top-0 end-0 m-2 rounded-pill">
+                            Out of Stock
+                          </span>
+                        ) : product.stock <= 5 ? (
+                          <span className="badge bg-warning text-dark position-absolute top-0 end-0 m-2 rounded-pill">
+                            Only {product.stock} left
+                          </span>
+                        ) : null}
+                      </div>
 
-                    <div className="p-3 d-flex flex-column flex-grow-1">
-                      <span className="text-muted small mb-1">{product.category_name}</span>
-                      <h6 className="fw-bold text-dark mb-2 text-truncate">{product.name}</h6>
+                      <div className="p-3 d-flex flex-column flex-grow-1">
+                        <span className="text-muted small mb-1">{product.category_name}</span>
+                        <h6 className="fw-bold text-dark mb-2 text-truncate">{product.name}</h6>
 
-                      <div className="mt-auto d-flex justify-content-between align-items-center pt-2">
-                        <div>
-                          <span className="fw-bold fs-5 text-success">₹{product.price}</span>
-                          <span className="text-muted small"> / {product.unit_name}</span>
+                        <div className="mt-auto d-flex justify-content-between align-items-center pt-2">
+                          <div>
+                            <span className="fw-bold fs-5 text-success">₹{product.price}</span>
+                            <span className="text-muted small"> / {product.unit_name}</span>
+                          </div>
+                          <button
+                            className="btn btn-fm-primary btn-sm px-3 py-2 d-flex align-items-center gap-1"
+                            disabled={product.stock === 0}
+                            onClick={(e) => handleAddToCart(e, product.id, product.name)}
+                          >
+                            <Plus size={15} />
+                            <span>Add</span>
+                          </button>
                         </div>
-                        <button
-                          className="btn btn-fm-primary btn-sm px-3 py-2 d-flex align-items-center gap-1"
-                          disabled={product.stock === 0}
-                          onClick={(e) => handleAddToCart(e, product.id, product.name)}
-                        >
-                          <Plus size={15} />
-                          <span>Add</span>
-                        </button>
                       </div>
                     </div>
                   </div>
+                ))}
+              </div>
+
+              {/* PAGINATION CONTROLS */}
+              {(hasPrev || hasNext) && (
+                <div className="d-flex justify-content-center align-items-center gap-3 mt-4 pt-2">
+                  <button
+                    className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
+                    disabled={!hasPrev}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    <ChevronLeft size={16} />
+                    <span>Previous</span>
+                  </button>
+
+                  <span className="small fw-semibold text-muted">
+                    Page {page} of {totalPages}
+                  </span>
+
+                  <button
+                    className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
+                    disabled={!hasNext}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    <span>Next</span>
+                    <ChevronRight size={16} />
+                  </button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </section>
       </div>

@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import axiosInstance from "./axiosInstance";
 import { useParams, useNavigate } from "react-router-dom";
 import { Search, Plus, ArrowLeft } from "lucide-react";
 import Footer from "./Footer";
 import { useToast } from "./ToastContext";
+import { AuthContext } from "./AuthProvider";
+import { useCart } from "./CartContext";
 
 const CategoryProducts = () => {
   const { id } = useParams();
@@ -13,6 +15,8 @@ const CategoryProducts = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { isLoggedIn } = useContext(AuthContext);
+  const { refreshCartCount } = useCart();
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -45,11 +49,17 @@ const CategoryProducts = () => {
 
   const handleAddToCart = async (e, productId, productName) => {
     e.stopPropagation();
+    if (!isLoggedIn) {
+      showToast("Please sign in to add items to your cart.", "error");
+      navigate("/login");
+      return;
+    }
     try {
       await axiosInstance.post("/cart/add/", {
         product_id: productId,
         quantity: 1,
       });
+      await refreshCartCount();
       showToast(`${productName} added to cart!`);
     } catch {
       showToast("Please login to add items.", "error");

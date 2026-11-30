@@ -1,13 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Minus, Plus, ShoppingCart } from "lucide-react";
 import axiosInstance from "./axiosInstance";
 import { useToast } from "./ToastContext";
+import { AuthContext } from "./AuthProvider";
+import { useCart } from "./CartContext";
 
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { isLoggedIn } = useContext(AuthContext);
+  const { refreshCartCount } = useCart();
 
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
@@ -34,6 +38,12 @@ const ProductDetail = () => {
   };
 
   const addToCart = async () => {
+    if (!isLoggedIn) {
+      showToast("Please sign in to add items to your cart.", "error");
+      navigate("/login");
+      return;
+    }
+
     if (quantity > product.stock) {
       showToast("Quantity exceeds available stock.", "error");
       return;
@@ -44,6 +54,7 @@ const ProductDetail = () => {
         product_id: product.id,
         quantity,
       });
+      await refreshCartCount();
       showToast(`Added ${quantity} x ${product.name} to cart!`);
     } catch {
       showToast("Please login first.", "error");

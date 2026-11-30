@@ -3,11 +3,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { MapPin, CheckCircle2 } from "lucide-react";
 import axiosInstance from "./axiosInstance";
 import { useToast } from "./ToastContext";
+import { useCart } from "./CartContext";
 
 const OrderForm = () => {
   const navigate = useNavigate();
   const { state } = useLocation();
   const { showToast } = useToast();
+  const { refreshCartCount } = useCart();
 
   const items = state?.items ?? [];
   const [submitting, setSubmitting] = useState(false);
@@ -49,6 +51,7 @@ const OrderForm = () => {
         })),
       });
 
+      await refreshCartCount();
       showToast("Order placed successfully! 🎉");
       navigate("/orders");
     } catch (error) {

@@ -1,11 +1,13 @@
 import { useContext } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ShoppingBag, ShoppingCart, Package, LogOut, Home } from "lucide-react";
+import { ShoppingBag, ShoppingCart, Package, LogOut, Home, Store } from "lucide-react";
 import { AuthContext } from "./AuthProvider";
+import { useCart } from "./CartContext";
 import axiosInstance from "./axiosInstance";
 
 const Header = () => {
   const { isLoggedIn, setIsLoggedIn } = useContext(AuthContext);
+  const { cartCount } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -58,15 +60,25 @@ const Header = () => {
         {/* Nav links */}
         <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
           <ul className="navbar-nav align-items-lg-center gap-1 mt-3 mt-lg-0">
+            {!isLoggedIn && (
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/")}`}
+                  to="/"
+                >
+                  <Home size={16} />
+                  <span>Home</span>
+                </Link>
+              </li>
+            )}
+
             <li className="nav-item">
               <Link
-                className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive(
-                  isLoggedIn ? "/dashboard" : "/"
-                )}`}
-                to={isLoggedIn ? "/dashboard" : "/"}
+                className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/dashboard")}`}
+                to="/dashboard"
               >
-                <Home size={16} />
-                <span>{isLoggedIn ? "Shop" : "Home"}</span>
+                <Store size={16} />
+                <span>Shop</span>
               </Link>
             </li>
 
@@ -79,6 +91,9 @@ const Header = () => {
                   >
                     <ShoppingCart size={16} />
                     <span>Cart</span>
+                    {cartCount > 0 && (
+                      <span className="badge bg-success rounded-pill ms-1">{cartCount}</span>
+                    )}
                   </Link>
                 </li>
                 <li className="nav-item">

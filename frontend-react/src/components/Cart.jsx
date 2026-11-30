@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 import axiosInstance from "./axiosInstance";
 import { useToast } from "./ToastContext";
+import { useCart } from "./CartContext";
 
 const Cart = () => {
   const [cartItems, setCartItems] = useState([]);
@@ -10,6 +11,7 @@ const Cart = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { refreshCartCount } = useCart();
 
   useEffect(() => {
     axiosInstance
@@ -33,7 +35,7 @@ const Cart = () => {
     );
   };
 
-  const updateQuantity = (itemId, newQty) => {
+  const updateQuantity = async (itemId, newQty) => {
     const item = cartItems.find((i) => i.id === itemId);
     if (!item || newQty < 1) return;
 
@@ -49,13 +51,15 @@ const Cart = () => {
       prev.map((i) => (i.id === itemId ? { ...i, quantity: newQty } : i))
     );
 
-    axiosInstance.put(`/cart/update/${itemId}/`, { quantity: newQty });
+    await axiosInstance.put(`/cart/update/${itemId}/`, { quantity: newQty });
+    refreshCartCount();
   };
 
-  const removeFromCart = (itemId, name) => {
+  const removeFromCart = async (itemId, name) => {
     setCartItems((prev) => prev.filter((i) => i.id !== itemId));
     setSelectedItems((prev) => prev.filter((i) => i.id !== itemId));
-    axiosInstance.delete(`/cart/remove/${itemId}/`);
+    await axiosInstance.delete(`/cart/remove/${itemId}/`);
+    refreshCartCount();
     showToast(`${name} removed from cart.`);
   };
 

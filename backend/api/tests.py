@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from django.contrib.auth.models import User
 from django.core import mail
+from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -13,6 +14,7 @@ class GroceryPlatformAPITests(APITestCase):
     """End-to-end API tests for auth, products, cart, orders, and subscriptions."""
 
     def setUp(self):
+        cache.clear()
         self.user = User.objects.create_user(
             username="vicky",
             email="vicky@example.com",
@@ -312,18 +314,142 @@ class GroceryPlatformAPITests(APITestCase):
         self.assertIn("refresh", ok_res.data)
 
 
-def test_register_rate_limiting_returns_429(self):
-    for i in range(5):
-        res = self.client.post(
+    def test_register_rate_limiting_returns_429(self):
+        for i in range(5):
+            res = self.client.post(
+                "/api/register/",
+                {"email": f"bot{i}@example.com", "password": "password123", "otp": "000000"},
+                format="json",
+            )
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        blocked = self.client.post(
             "/api/register/",
-            {"email": f"bot{i}@example.com", "password": "password123", "otp": "000000"},
+            {"email": "bot5@example.com", "password": "password123", "otp": "000000"},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_cart_update_rejects_quantity_above_stock(self):
+        self.authenticate()
+        added = self.client.post(
+            "/api/cart/add/",
+            {"product_id": self.product.id, "quantity": 2},
+            format="json",
+        )
+        item_id = added.data["items"][0]["id"]
+
+        over_put = self.client.put(
+            f"/api/cart/update/{item_id}/",
+            {"quantity": 99},
+            format="json",
+        )
+        self.assertEqual(over_put.status_code, status.HTTP_400_BAD_REQUEST)
+
+        over_patch = self.client.patch(
+            f"/api/cart/update/{item_id}/",
+            {"quantity": 99},
+            format="json",
+        )
+        self.assertEqual(over_patch.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_order_fails_when_other_user_buys_stock_first(self):
+        # User 1 adds 8 mangoes (stock=10) to cart
+        self.authenticate(self.user)
+        self.client.post(
+            "/api/cart/add/",
+            {"product_id": self.product.id, "quantity": 8},
+            format="json",
+        )
+
+        # User 2 buys 8 mangoes first -> stock becomes 2
+        self.authenticate(self.other_user)
+        other_order = self.client.post(
+            "/api/orders/create/",
+            {
+                "name": "Other User",
+                "phone": "9999999999",
+                "address": "456 Market Rd",
+                "city": "Pune",
+                "state": "MH",
+                "country": "India",
+                "items": [{"product": self.product.id, "quantity": 8}],
+            },
+            format="json",
+        )
+        self.assertEqual(other_order.status_code, status.HTTP_201_CREATED)
+
+        # User 1 tries to check out 8 mangoes -> must fail cleanly with 400
+        self.authenticate(self.user)
+        user_order = self.client.post(
+            "/api/orders/create/",
+            {
+                "name": "Vicky",
+                "phone": "9876543210",
+                "address": "123 Green Street",
+                "city": "Pune",
+                "state": "MH",
+                "country": "India",
+                "items": [{"product": self.product.id, "quantity": 8}],
+            },
+            format="json",
+        )
+        self.assertEqual(user_order.status_code, status.HTTP_400_BAD_REQUEST)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 2)
+
+    def test_order_merges_duplicate_product_items_for_stock_check(self):
+        self.authenticate()
+        res = self.client.post(
+            "/api/orders/create/",
+            {
+                "name": "Vicky",
+                "phone": "9876543210",
+                "address": "123 Green Street",
+                "city": "Pune",
+                "state": "MH",
+                "country": "India",
+                "items": [
+                    {"product": self.product.id, "quantity": 6},
+                    {"product": self.product.id, "quantity": 6},
+                ],
+            },
             format="json",
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
 
-    blocked = self.client.post(
-        "/api/register/",
-        {"email": "bot5@example.com", "password": "password123", "otp": "000000"},
-        format="json",
-    )
-    self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+    def test_order_cancel_restores_stock_and_prevents_double_cancel(self):
+        self.authenticate()
+        order_res = self.client.post(
+            "/api/orders/create/",
+            {
+                "name": "Vicky",
+                "phone": "9876543210",
+                "address": "123 Green Street",
+                "city": "Pune",
+                "state": "MH",
+                "country": "India",
+                "items": [{"product": self.product.id, "quantity": 4}],
+            },
+            format="json",
+        )
+        self.assertEqual(order_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(order_res.data["items"][0]["product_name"], "Alphonso Mango")
+        self.assertEqual(order_res.data["total_amount"], 480.0)
+        order_id = order_res.data["id"]
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 6)
+
+        cancel_res = self.client.post(f"/api/orders/{order_id}/cancel/")
+        self.assertEqual(cancel_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(cancel_res.data["status_name"], "Cancelled")
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
+
+        # Cannot cancel an already cancelled order
+        second_cancel = self.client.post(f"/api/orders/{order_id}/cancel/")
+        self.assertEqual(second_cancel.status_code, status.HTTP_400_BAD_REQUEST)

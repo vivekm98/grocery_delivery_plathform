@@ -19,6 +19,11 @@ backend/schema.yml
 .vscode/
 .idea/
 
+# Frontend build & dependencies
+node_modules/
+dist/
+dist-ssr/
+
 
 ### Django.Python Stack ###
 # Byte-compiled / optimized / DLL files

@@ -68,9 +68,17 @@ const Cart = () => {
     0
   );
 
+  const hasStockIssue = selectedItems.some(
+    (item) => item.quantity > item.product.stock
+  );
+
   const handleOrder = () => {
     if (!selectedItems.length) {
       showToast("Please select at least one item to checkout.", "error");
+      return;
+    }
+    if (hasStockIssue) {
+      showToast("Some selected items exceed available stock. Please adjust quantities.", "error");
       return;
     }
     navigate("/order", { state: { items: selectedItems } });
@@ -131,6 +139,15 @@ const Cart = () => {
                         <span className="text-muted small">
                           ₹{item.product.price} / {item.unit_name || item.product.unit_name}
                         </span>
+                        {item.quantity > item.product.stock && (
+                          <div className="mt-1">
+                            <span className="badge bg-danger bg-opacity-10 text-danger rounded-pill">
+                              {item.product.stock === 0
+                                ? "Out of stock"
+                                : `Only ${item.product.stock} left in stock`}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="d-inline-flex align-items-center border rounded-pill px-2 py-1 bg-light">

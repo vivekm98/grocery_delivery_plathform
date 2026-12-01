@@ -115,7 +115,7 @@ const Login = () => {
               <div>
                 <div className="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill mb-4" style={{ background: "rgba(255,255,255,0.15)" }}>
                   <ShoppingBag size={18} />
-                  <span className="fw-bold small">FreshMart Express</span>
+                  <span className="fw-bold small">Grocify Express</span>
                 </div>
                 <h2 className="fw-bold mb-3" style={{ lineHeight: 1.2 }}>
                   {forgotMode ? "Recover Your Account Safely." : "Welcome Back to Fresh Shopping."}

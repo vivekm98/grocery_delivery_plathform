@@ -152,7 +152,7 @@ const Home = () => {
               >
                 <img
                   src="https://cdn-icons-png.flaticon.com/512/3081/3081559.png"
-                  alt="FreshMart Grocery Delivery"
+                  alt="Grocify Grocery Delivery"
                   className="img-fluid my-2"
                   style={{ maxHeight: "340px" }}
                 />
@@ -277,11 +277,11 @@ const Home = () => {
         </section>
       )}
 
-      {/* 4. WHY FRESHMART */}
+      {/* 4. WHY GROCIFY */}
       <section className="py-5 bg-white border-top border-bottom">
         <div className="container py-3">
           <div className="text-center mb-5">
-            <span className="text-success fw-bold small text-uppercase">Why FreshMart</span>
+            <span className="text-success fw-bold small text-uppercase">Why Grocify</span>
             <h2 className="fw-bold mt-1">Built for Speed, Freshness & Trust</h2>
           </div>
 
@@ -391,7 +391,7 @@ const Home = () => {
           >
             <h2 className="fw-bold mb-2">Ready to Skip the Supermarket Line?</h2>
             <p className="mb-4 opacity-75">
-              Start browsing FreshMart today and get daily essentials delivered in minutes.
+              Start browsing Grocify today and get daily essentials delivered in minutes.
             </p>
             <div className="d-flex justify-content-center gap-3 flex-wrap">
               <Link to="/dashboard" className="btn btn-light text-success fw-bold btn-lg rounded-pill px-4">

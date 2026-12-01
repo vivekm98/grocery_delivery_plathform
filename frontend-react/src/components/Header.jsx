@@ -42,7 +42,7 @@ const Header = () => {
             <ShoppingBag size={20} />
           </span>
           <span style={{ letterSpacing: "-0.5px", fontSize: "1.25rem" }}>
-            Fresh<span style={{ color: "var(--fm-primary)" }}>Mart</span>
+            Groc<span style={{ color: "var(--fm-primary)" }}>ify</span>
           </span>
         </Link>
 

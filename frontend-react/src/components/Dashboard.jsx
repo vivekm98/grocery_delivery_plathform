@@ -148,7 +148,7 @@ const Dashboard = () => {
           <div className="col-lg-6">
             <div className="fm-pill-badge mb-2">
               <Sparkles size={14} />
-              <span>FreshMart Storefront</span>
+              <span>Grocify Storefront</span>
             </div>
             <h2 className="fw-bold mb-0">What are you craving today?</h2>
           </div>

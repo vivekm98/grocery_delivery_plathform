@@ -201,6 +201,39 @@ class GroceryPlatformAPITests(APITestCase):
         res = self.client.delete(f"/api/categories/{self.category.id}/")
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_catalog_write_operations_require_admin(self):
+        # 1. Guest (unauthenticated) can GET, cannot POST
+        self.assertEqual(self.client.get("/api/products/").status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get("/api/categories/").status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get("/api/posters/").status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            self.client.post("/api/products/", {"name": "Hack"}, format="json").status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+        # 2. Normal logged-in buyer cannot POST/PUT/DELETE catalog endpoints
+        self.authenticate(self.user)
+        self.assertEqual(
+            self.client.post("/api/categories/", {"name": "NewCat"}, format="json").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.post("/api/products/", {"name": "NewProd"}, format="json").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.post("/api/posters/", {}, format="json").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.put(
+                f"/api/products/{self.product.id}/",
+                {"name": "Hacked Price", "price": 1.0},
+                format="json",
+            ).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
     def test_cart_add_stock_validation_and_update(self):
         self.authenticate()
         # Exceeding stock fails

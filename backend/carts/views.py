@@ -3,12 +3,18 @@ from rest_framework.response import Response
 
 from .models import Cart, CartItem
 from products.models import Product
-from .serializers import CartSerializer, CartItemSerializer, AddToCartSerializer, UpdateCartItemSerializer
+from .serializers import (
+    AddToCartSerializer,
+    CartItemSerializer,
+    CartSerializer,
+    UpdateCartItemSerializer,
+)
 
-# Create your views here.
+
 def get_user_cart(user):
-    cart, created = Cart.objects.get_or_create(user=user)
+    cart, _ = Cart.objects.get_or_create(user=user)
     return cart
+
 
 class CartView(generics.RetrieveAPIView):
     serializer_class = CartSerializer
@@ -33,60 +39,56 @@ class AddToCartView(generics.CreateAPIView):
         except Product.DoesNotExist:
             return Response({"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        # 🔥 STOCK CHECK
-        if quantity > product.stock:
-            return Response(
-                {
-                    "error": f"Only {product.stock} items available in stock"
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
         cart = get_user_cart(request.user)
+        existing_item = CartItem.objects.filter(cart=cart, product=product).first()
+        new_quantity = quantity if not existing_item else existing_item.quantity + quantity
 
-        cart_item, created = CartItem.objects.get_or_create(
-            cart=cart,
-            product=product
-        )
-
-        new_quantity = quantity if created else cart_item.quantity + quantity
-
-        # 🔥 TOTAL STOCK CHECK
         if new_quantity > product.stock:
             return Response(
-                {
-                    "error": f"Total quantity cannot exceed available stock ({product.stock})"
-                },
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": f"Only {product.stock} items available in stock"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        cart_item.quantity = new_quantity
-        cart_item.save()
+        if existing_item:
+            existing_item.quantity = new_quantity
+            existing_item.save()
+        else:
+            CartItem.objects.create(cart=cart, product=product, quantity=new_quantity)
 
-        return Response(
-            CartSerializer(cart).data,
-            status=status.HTTP_201_CREATED
-        )
+        return Response(CartSerializer(cart).data, status=status.HTTP_201_CREATED)
+
 
 class UpdateCartItemView(generics.UpdateAPIView):
     serializer_class = UpdateCartItemSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-    def put(self, request, item_id, *args, **kwargs):
+    def update(self, request, item_id, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         quantity = serializer.validated_data["quantity"]
 
         cart = get_user_cart(request.user)
         try:
-            item = CartItem.objects.get(id=item_id, cart=cart)
+            item = CartItem.objects.select_related("product").get(id=item_id, cart=cart)
         except CartItem.DoesNotExist:
             return Response({"error": "Cart item not found"}, status=status.HTTP_404_NOT_FOUND)
 
+        if quantity > item.product.stock:
+            return Response(
+                {"error": f"Only {item.product.stock} items available in stock"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         item.quantity = quantity
         item.save()
-
         return Response({"message": "Quantity updated"})
+
+    def put(self, request, item_id, *args, **kwargs):
+        return self.update(request, item_id, *args, **kwargs)
+
+    def patch(self, request, item_id, *args, **kwargs):
+        return self.update(request, item_id, *args, **kwargs)
+
 
 class RemoveCartItemView(generics.DestroyAPIView):
     serializer_class = CartItemSerializer
@@ -100,5 +102,4 @@ class RemoveCartItemView(generics.DestroyAPIView):
             return Response({"error": "Cart item not found"}, status=status.HTTP_404_NOT_FOUND)
 
         item.delete()
-
         return Response({"message": "Item removed"})

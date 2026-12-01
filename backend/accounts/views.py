@@ -105,8 +105,8 @@ class SendOTPView(APIView):
         EmailOTP.objects.create(email=email, otp=otp_code)
 
         send_mail(
-            subject="Your Grocery Delivery Verification Code",
-            message=f"Your 6-digit OTP code is: {otp_code}\n\nThis code expires in 5 minutes.",
+            subject="Your Grocify Verification Code",
+            message=f"Welcome to Grocify!\n\nYour 6-digit OTP code is: {otp_code}\n\nThis code expires in 5 minutes.",
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[email],
             fail_silently=False,

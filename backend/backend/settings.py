@@ -192,8 +192,8 @@ else:
     }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'Grocery Delivery Platform API',
-    'DESCRIPTION': 'RESTful API for the Grocery Delivery Platform providing authentication, product catalogs, shopping cart, orders, and subscriptions.',
+    'TITLE': 'Grocify API',
+    'DESCRIPTION': 'RESTful API for Grocify providing authentication, product catalogs, shopping cart, orders, and subscriptions.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }

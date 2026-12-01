@@ -2,7 +2,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from django.db import transaction
 
-from .models import Order, OrderItem
+from .models import Order, OrderItem, OrderStatus
 from carts.models import CartItem, Cart
 from products.models import Product
 from .serializers import OrderSerializer
@@ -14,8 +14,12 @@ class UserOrderListAPIView(generics.ListAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False) or not self.request.user.is_authenticated:
             return Order.objects.none()
-        # Return orders of the logged-in user
-        return Order.objects.filter(user=self.request.user).order_by("-created_at")
+        return (
+            Order.objects.filter(user=self.request.user)
+            .select_related("status")
+            .prefetch_related("items__product__unit")
+            .order_by("-created_at")
+        )
 
 class OrderCreateAPIView(generics.CreateAPIView):
     serializer_class = OrderSerializer
@@ -42,13 +46,13 @@ class OrderCreateAPIView(generics.CreateAPIView):
         # 1️⃣ Get user cart (if exists)
         cart = Cart.objects.filter(user=request.user).first()
 
-        # 2️⃣ Stock & quantity validation (before order)
-        validated_items = []
+        # 2️⃣ Merge duplicate product entries & validate stock with row lock
+        merged_quantities = {}
         for item in items:
             try:
-                product = Product.objects.select_for_update().get(id=item["product"])
+                product_id = int(item["product"])
                 quantity = int(item["quantity"])
-            except (Product.DoesNotExist, KeyError, TypeError, ValueError):
+            except (KeyError, TypeError, ValueError):
                 return Response(
                     {"error": "Invalid product or quantity provided"},
                     status=status.HTTP_400_BAD_REQUEST
@@ -57,6 +61,17 @@ class OrderCreateAPIView(generics.CreateAPIView):
             if quantity < 1:
                 return Response(
                     {"error": "Quantity must be at least 1"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            merged_quantities[product_id] = merged_quantities.get(product_id, 0) + quantity
+
+        validated_items = []
+        for product_id, quantity in merged_quantities.items():
+            try:
+                product = Product.objects.select_for_update().get(id=product_id)
+            except Product.DoesNotExist:
+                return Response(
+                    {"error": "Invalid product or quantity provided"},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
@@ -98,3 +113,39 @@ class OrderCreateAPIView(generics.CreateAPIView):
 
         serializer = self.get_serializer(order)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class OrderCancelAPIView(generics.GenericAPIView):
+    """Cancel a Pending order and atomically restore product stock."""
+
+    serializer_class = OrderSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            order = (
+                Order.objects.select_for_update()
+                .select_related("status")
+                .prefetch_related("items__product")
+                .get(id=pk, user=request.user)
+            )
+        except Order.DoesNotExist:
+            return Response({"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        if order.status.status != "Pending":
+            return Response(
+                {"error": f"Cannot cancel order with status '{order.status.status}'"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        for item in order.items.all():
+            product = Product.objects.select_for_update().get(id=item.product_id)
+            product.stock += item.quantity
+            product.save()
+
+        cancelled_status, _ = OrderStatus.objects.get_or_create(status="Cancelled")
+        order.status = cancelled_status
+        order.save()
+
+        return Response(self.get_serializer(order).data, status=status.HTTP_200_OK)

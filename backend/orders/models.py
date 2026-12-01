@@ -8,7 +8,7 @@ class OrderStatus(models.Model):
         return self.status
 
 def get_default_order_status():
-    status_obj, _ = OrderStatus.objects.get_or_create(id=3, defaults={'status': 'Pending'})
+    status_obj, _ = OrderStatus.objects.get_or_create(status='Pending')
     return status_obj.id
 
 class Order(models.Model):

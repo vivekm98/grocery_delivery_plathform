@@ -166,7 +166,30 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_THROTTLE_RATES': {
+        'register': os.getenv('THROTTLE_REGISTER', '5/min'),
+        'otp': os.getenv('THROTTLE_OTP', '5/min'),
+    },
 }
+
+# Cache configuration (Dynamic Redis via REDIS_URL, safe LocMemCache fallback)
+REDIS_URL = os.getenv('REDIS_URL', '').strip()
+if 'test' not in sys.argv and REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django_redis.cache.RedisCache',
+            'LOCATION': REDIS_URL,
+            'OPTIONS': {
+                'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            },
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        }
+    }
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Grocery Delivery Platform API',

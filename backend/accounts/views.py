@@ -13,6 +13,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import EmailOTP
+from .throttles import OTPRateThrottle, RegisterRateThrottle
 from .serializers import (
     EmailOrUsernameTokenObtainPairSerializer,
     LogoutSerializer,
@@ -28,6 +29,7 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [RegisterRateThrottle]
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -69,6 +71,7 @@ class SendOTPView(APIView):
 
     permission_classes = [AllowAny]
     serializer_class = SendOTPSerializer
+    throttle_classes = [OTPRateThrottle]
 
     def post(self, request):
         serializer = SendOTPSerializer(data=request.data)
@@ -120,6 +123,7 @@ class VerifyOTPView(APIView):
 
     permission_classes = [AllowAny]
     serializer_class = VerifyOTPSerializer
+    throttle_classes = [OTPRateThrottle]
 
     def post(self, request):
         serializer = VerifyOTPSerializer(data=request.data)

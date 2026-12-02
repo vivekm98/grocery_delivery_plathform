@@ -130,15 +130,42 @@ class SendOTPView(APIView):
 
 
 def _send_otp_email(email: str, otp_code: str) -> None:
-    """Send the 6-digit OTP via Resend HTTPS API when configured, else Django send_mail."""
+    """Send the 6-digit OTP via Gmail HTTPS Relay, Resend API, or Django send_mail."""
     subject = "Your Grocify Verification Code"
     body = (
         f"Welcome to Grocify!\n\n"
         f"Your 6-digit OTP code is: {otp_code}\n\n"
         f"This code expires in 5 minutes."
     )
+    gmail_relay_url = getattr(settings, "GMAIL_RELAY_URL", "")
     resend_api_key = getattr(settings, "RESEND_API_KEY", "")
     is_locmem = settings.EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend"
+
+    if gmail_relay_url and not is_locmem:
+        payload = json.dumps({
+            "secret": getattr(settings, "GMAIL_RELAY_SECRET", ""),
+            "to": email,
+            "subject": subject,
+            "body": body,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            gmail_relay_url,
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": "Grocify/1.0",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+            try:
+                result = json.loads(raw)
+                if not result.get("ok"):
+                    raise RuntimeError(f"Gmail relay rejected request: {raw}")
+            except json.JSONDecodeError:
+                pass
+        return
 
     if resend_api_key and not is_locmem:
         payload = json.dumps({
@@ -245,5 +272,38 @@ class ResetPasswordWithOTPView(APIView):
         serializer.save()
         return Response(
             {"message": "Password reset successfully. You can now log in."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class DemoLoginView(APIView):
+    """One-click demo shopper login for portfolio/recruiter evaluation."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        user, created = User.objects.get_or_create(
+            username="demo_shopper",
+            defaults={
+                "email": "demo@grocify.in",
+                "first_name": "Demo",
+                "last_name": "Shopper",
+            },
+        )
+        if created:
+            user.set_unusable_password()
+            user.save()
+
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                    "email": user.email,
+                },
+            },
             status=status.HTTP_200_OK,
         )

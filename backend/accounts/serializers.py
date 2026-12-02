@@ -32,7 +32,7 @@ class UserSerializer(serializers.ModelSerializer):
     phone = serializers.CharField(write_only=True, required=False, allow_blank=True, default="")
     email = serializers.EmailField(required=True)
     password = serializers.CharField(write_only=True, min_length=8, style={'input_type': 'password'})
-    otp = serializers.CharField(write_only=True, min_length=6, max_length=6)
+    otp = serializers.CharField(write_only=True, required=False, allow_blank=True, default="", min_length=6, max_length=6)
 
     class Meta:
         model = User
@@ -45,8 +45,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         email = attrs.get("email", "").lower()
-        otp_code = attrs.get("otp", "")
-        attrs["_otp_record"] = verify_and_get_otp(email, otp_code)
+        otp_code = (attrs.get("otp") or "").strip()
+        if otp_code:
+            attrs["_otp_record"] = verify_and_get_otp(email, otp_code)
         return attrs
 
     def create(self, validated_data):

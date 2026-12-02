@@ -41,6 +41,24 @@ const Login = () => {
     }
   };
 
+  const handleDemoLogin = async () => {
+    setLoading(true);
+    setError("");
+    setSuccessMsg("");
+
+    try {
+      const response = await axiosInstance.post("/demo-login/");
+      localStorage.setItem("accessToken", response.data.access);
+      localStorage.setItem("refreshToken", response.data.refresh);
+      setIsLoggedIn(true);
+      navigate("/dashboard");
+    } catch {
+      setError("Demo login failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSendResetOtp = async (e) => {
     e.preventDefault();
     setError("");
@@ -168,7 +186,7 @@ const Login = () => {
                     <label htmlFor="username">Username or Email</label>
                   </div>
 
-                  <div className="form-floating mb-2">
+                  <div className="form-floating mb-4">
                     <input
                       type="password"
                       className="form-control"
@@ -178,20 +196,6 @@ const Login = () => {
                       onChange={(e) => setPassword(e.target.value)}
                     />
                     <label htmlFor="password">Password</label>
-                  </div>
-
-                  <div className="text-end mb-4">
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm text-success p-0 text-decoration-none fw-semibold"
-                      onClick={() => {
-                        setForgotMode(true);
-                        setError("");
-                        setSuccessMsg("");
-                      }}
-                    >
-                      Forgot Password?
-                    </button>
                   </div>
 
                   <button
@@ -207,6 +211,21 @@ const Login = () => {
                     ) : (
                       "Sign In"
                     )}
+                  </button>
+
+                  <div className="d-flex align-items-center my-3">
+                    <hr className="flex-grow-1 text-muted" />
+                    <span className="px-2 small text-muted">or</span>
+                    <hr className="flex-grow-1 text-muted" />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-success w-100 py-2 fw-semibold"
+                    disabled={loading}
+                    onClick={handleDemoLogin}
+                  >
+                    Try Demo Account (No Signup Required)
                   </button>
                 </form>
               ) : (

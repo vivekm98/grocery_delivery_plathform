@@ -227,6 +227,10 @@ else:
 RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
 RESEND_FROM_EMAIL = os.getenv('RESEND_FROM_EMAIL', 'Grocify <onboarding@resend.dev>').strip()
 
+# Google Apps Script Gmail HTTPS Relay (zero-cost SMTP bypass on Render Free Tier)
+GMAIL_RELAY_URL = os.getenv('GMAIL_RELAY_URL', '').strip()
+GMAIL_RELAY_SECRET = os.getenv('GMAIL_RELAY_SECRET', '').strip()
+
 #---Media configuration
 
 MEDIA_URL = '/media/'

@@ -6,26 +6,23 @@ import { Link, useNavigate } from "react-router-dom";
 import { ShoppingBag, ShieldCheck, Zap, Leaf, CheckCircle2 } from "lucide-react";
 
 const Register = () => {
+	const [username, SetUsername] = useState("");
 	const [fullName, SetFullName] = useState("");
 	const [email, SetEmail] = useState("");
 	const [password, SetPassword] = useState("");
-	const [otp, SetOtp] = useState("");
-	const [otpSent, SetOtpSent] = useState(false);
-	const [info, SetInfo] = useState("");
 	const [error, Seterror] = useState({});
 	const [success, Setsuccess] = useState(false);
 	const [loading, Setloading] = useState(false);
 
 	const navigate = useNavigate();
 
-	const handleSendOtp = async (e) => {
+	const handelRegistration = async (e) => {
 		e.preventDefault();
 		Seterror({});
-		SetInfo("");
 
-		if (!fullName.trim() || !email.trim() || password.length < 8) {
+		if (!username.trim() || !email.trim() || password.length < 8) {
 			Seterror({
-				full_name: !fullName.trim() ? "Full name is required." : "",
+				username: !username.trim() ? "Username is required." : "",
 				email: !email.trim() ? "Email is required." : "",
 				password: password.length < 8 ? "Password must be at least 8 characters." : "",
 			});
@@ -33,40 +30,20 @@ const Register = () => {
 		}
 
 		Setloading(true);
-		try {
-			await axiosInstance.post("/otp/send/", {
-				email,
-				purpose: "register",
-			});
-			SetOtpSent(true);
-			SetInfo(`We sent a 6-digit verification code to ${email}`);
-		} catch (err) {
-			Seterror(err.response?.data || { detail: "Failed to send OTP. Please try again." });
-		} finally {
-			Setloading(false);
-		}
-	};
-
-	const handelRegistration = async (e) => {
-		e.preventDefault();
-		Setloading(true);
-		Seterror({});
-
 		const userData = {
-			full_name: fullName,
-			email,
+			username: username.trim(),
+			full_name: fullName.trim(),
+			email: email.trim(),
 			password,
-			otp,
 		};
 
 		try {
 			await axiosInstance.post("/register/", userData);
 			Seterror({});
 			Setsuccess(true);
-			SetInfo("");
-			setTimeout(() => navigate("/login"), 1500);
+			setTimeout(() => navigate("/login"), 1200);
 		} catch (err) {
-			Seterror(err.response?.data || {});
+			Seterror(err.response?.data || { detail: "Registration failed. Please try again." });
 		} finally {
 			Setloading(false);
 		}
@@ -115,8 +92,8 @@ const Register = () => {
 								<div className="p-3 rounded-4 d-flex align-items-center gap-3" style={{ background: "rgba(255,255,255,0.12)", backdropFilter: "blur(8px)" }}>
 									<ShieldCheck size={22} className="text-info flex-shrink-0" />
 									<div>
-										<div className="fw-bold small">Email OTP Protected</div>
-										<div className="opacity-75" style={{ fontSize: "0.78rem" }}>Verified accounts & secure checkout</div>
+										<div className="fw-bold small">JWT Protected</div>
+										<div className="opacity-75" style={{ fontSize: "0.78rem" }}>Secure accounts & instant checkout</div>
 									</div>
 								</div>
 							</div>
@@ -128,24 +105,18 @@ const Register = () => {
 								<div>
 									<h3 className="fw-bold mb-1">Create Account</h3>
 									<p className="text-muted small mb-0">
-										{otpSent ? "Step 2 of 2: Enter Email OTP" : "Step 1 of 2: Quick 30-second signup"}
+										Quick 30-second signup with username &amp; password
 									</p>
 								</div>
 								<span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 fw-semibold">
-									{otpSent ? "Verify OTP" : "Free Signup"}
+									Free Signup
 								</span>
 							</div>
 
 							{success && (
 								<div className="alert alert-success d-flex align-items-center gap-2 py-2 small">
 									<CheckCircle2 size={18} />
-									<span>Account created & verified! Redirecting to login...</span>
-								</div>
-							)}
-
-							{info && !success && (
-								<div className="alert alert-info py-2 small">
-									{info}
+									<span>Account created! Redirecting to login...</span>
 								</div>
 							)}
 
@@ -155,18 +126,30 @@ const Register = () => {
 								</div>
 							)}
 
-							<form onSubmit={otpSent ? handelRegistration : handleSendOtp}>
+							<form onSubmit={handelRegistration}>
+								<div className="form-floating mb-3">
+									<input
+										type="text"
+										className="form-control"
+										id="username"
+										placeholder="Username"
+										value={username}
+										onChange={(e) => SetUsername(e.target.value)}
+									/>
+									<label htmlFor="username">Username</label>
+									{error.username && <small className="text-danger">{error.username}</small>}
+								</div>
+
 								<div className="form-floating mb-3">
 									<input
 										type="text"
 										className="form-control"
 										id="fullName"
-										placeholder="Full Name"
+										placeholder="Full Name (optional)"
 										value={fullName}
-										disabled={otpSent}
 										onChange={(e) => SetFullName(e.target.value)}
 									/>
-									<label htmlFor="fullName">Full Name</label>
+									<label htmlFor="fullName">Full Name (optional)</label>
 									{error.full_name && <small className="text-danger">{error.full_name}</small>}
 								</div>
 
@@ -177,7 +160,6 @@ const Register = () => {
 										id="email"
 										placeholder="Email"
 										value={email}
-										disabled={otpSent}
 										onChange={(e) => SetEmail(e.target.value)}
 									/>
 									<label htmlFor="email">Email address</label>
@@ -191,28 +173,11 @@ const Register = () => {
 										id="password"
 										placeholder="Password"
 										value={password}
-										disabled={otpSent}
 										onChange={(e) => SetPassword(e.target.value)}
 									/>
 									<label htmlFor="password">Create Password (min 8 chars)</label>
 									{error.password && <small className="text-danger">{error.password}</small>}
 								</div>
-
-								{otpSent && (
-									<div className="form-floating mb-3">
-										<input
-											type="text"
-											maxLength={6}
-											className="form-control text-center fw-bold fs-5"
-											id="otp"
-											placeholder="6-digit OTP"
-											value={otp}
-											onChange={(e) => SetOtp(e.target.value)}
-										/>
-										<label htmlFor="otp">6-Digit Email OTP</label>
-										{error.otp && <small className="text-danger">{error.otp}</small>}
-									</div>
-								)}
 
 								<button
 									type="submit"
@@ -222,38 +187,12 @@ const Register = () => {
 									{loading ? (
 										<>
 											<FontAwesomeIcon icon={faSpinner} spin className="me-2" />
-											{otpSent ? "Verifying & Creating..." : "Sending OTP..."}
+											Creating Account...
 										</>
 									) : (
-										otpSent ? "Verify OTP & Create Account" : "Send Verification OTP"
+										"Create Account"
 									)}
 								</button>
-
-								{otpSent && !success && (
-									<div className="d-flex justify-content-between mt-3">
-										<button
-											type="button"
-											className="btn btn-link btn-sm text-success p-0 text-decoration-none fw-semibold"
-											onClick={handleSendOtp}
-											disabled={loading}
-										>
-											Resend OTP
-										</button>
-										<button
-											type="button"
-											className="btn btn-link btn-sm text-muted p-0 text-decoration-none"
-											onClick={() => {
-												SetOtpSent(false);
-												SetOtp("");
-												SetInfo("");
-												Seterror({});
-											}}
-											disabled={loading}
-										>
-											Change Details
-										</button>
-									</div>
-								)}
 							</form>
 
 							<div className="text-center mt-4">

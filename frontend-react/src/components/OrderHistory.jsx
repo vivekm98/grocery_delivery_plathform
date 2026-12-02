@@ -1,13 +1,28 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Package, MapPin, Calendar, XCircle } from "lucide-react";
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  MapPin,
+  Package,
+  Phone,
+  ShoppingBag,
+  Truck,
+  XCircle,
+} from "lucide-react";
 import axiosInstance from "./axiosInstance";
 import { useToast } from "./ToastContext";
+
+const ORDER_STEPS = ["Pending", "Processing", "Shipped", "Delivered"];
+const FILTER_TABS = ["All", "Pending", "Delivered", "Cancelled"];
 
 const OrderHistory = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState(null);
+  const [activeFilter, setActiveFilter] = useState("All");
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -41,22 +56,45 @@ const OrderHistory = () => {
     }
   };
 
-  const getStatusBadge = (status) => {
+  const getStatusMeta = (status) => {
     switch (status) {
       case "Pending":
-        return "bg-warning bg-opacity-25 text-dark";
+        return {
+          badge: "bg-warning bg-opacity-25 text-dark",
+          icon: Clock,
+        };
       case "Processing":
-        return "bg-info bg-opacity-25 text-dark";
+        return {
+          badge: "bg-info bg-opacity-25 text-dark",
+          icon: Package,
+        };
       case "Shipped":
-        return "bg-primary bg-opacity-10 text-primary";
+        return {
+          badge: "bg-primary bg-opacity-10 text-primary",
+          icon: Truck,
+        };
       case "Delivered":
-        return "bg-success bg-opacity-10 text-success";
+        return {
+          badge: "bg-success bg-opacity-10 text-success",
+          icon: CheckCircle2,
+        };
       case "Cancelled":
-        return "bg-danger bg-opacity-10 text-danger";
+        return {
+          badge: "bg-danger bg-opacity-10 text-danger",
+          icon: XCircle,
+        };
       default:
-        return "bg-secondary bg-opacity-10 text-secondary";
+        return {
+          badge: "bg-secondary bg-opacity-10 text-secondary",
+          icon: Package,
+        };
     }
   };
+
+  const filteredOrders = orders.filter((order) => {
+    if (activeFilter === "All") return true;
+    return (order.status_name || "Pending") === activeFilter;
+  });
 
   if (loading) {
     return (
@@ -68,89 +106,220 @@ const OrderHistory = () => {
   }
 
   return (
-    <div className="container py-5" style={{ maxWidth: "900px" }}>
-      <h3 className="fw-bold mb-4">📦 Your Order History</h3>
+    <div className="container py-5" style={{ maxWidth: "960px" }}>
+      {/* HEADER */}
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+          <span className="text-success fw-bold small text-uppercase">Order Tracking</span>
+          <h3 className="fw-bold mb-0 mt-1">My Orders</h3>
+        </div>
+
+        <button
+          className="btn btn-fm-primary d-inline-flex align-items-center gap-2 px-4"
+          onClick={() => navigate("/dashboard")}
+        >
+          <ShoppingBag size={17} />
+          <span>Shop More</span>
+        </button>
+      </div>
+
+      {/* FILTER TABS */}
+      {orders.length > 0 && (
+        <div className="d-flex flex-wrap gap-2 mb-4">
+          {FILTER_TABS.map((tab) => {
+            const count =
+              tab === "All"
+                ? orders.length
+                : orders.filter((o) => (o.status_name || "Pending") === tab).length;
+            const active = activeFilter === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                className={`btn btn-sm rounded-pill px-3 py-2 fw-semibold ${
+                  active ? "btn-fm-primary" : "btn-light border text-dark"
+                }`}
+                onClick={() => setActiveFilter(tab)}
+              >
+                {tab} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {orders.length === 0 ? (
         <div className="fm-card p-5 text-center">
-          <Package size={48} className="text-muted mb-3" />
+          <div
+            className="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3"
+            style={{ width: 68, height: 68 }}
+          >
+            <Package size={32} />
+          </div>
           <h5 className="fw-bold">No orders yet</h5>
           <p className="text-muted small mb-4">
-            Looks like you haven&apos;t placed an order yet.
+            Looks like you haven&apos;t placed an order yet. Start adding fresh groceries!
           </p>
           <button
-            className="btn btn-fm-primary"
+            className="btn btn-fm-primary px-4"
             onClick={() => navigate("/dashboard")}
           >
             Start Shopping
           </button>
         </div>
+      ) : filteredOrders.length === 0 ? (
+        <div className="fm-card p-5 text-center">
+          <Package size={40} className="text-muted mb-2" />
+          <h6 className="fw-bold">No {activeFilter.toLowerCase()} orders</h6>
+          <p className="text-muted small mb-0">Try switching the filter above to view your other orders.</p>
+        </div>
       ) : (
         <div className="d-flex flex-column gap-4">
-          {orders.map((order) => {
+          {filteredOrders.map((order) => {
             const items = order.items || [];
             const orderTotal =
               order.total_amount ??
               items.reduce((sum, item) => sum + Number(item.price || 0), 0);
+            const statusName = order.status_name || "Pending";
+            const statusMeta = getStatusMeta(statusName);
+            const StatusIcon = statusMeta.icon;
+            const currentStepIdx = ORDER_STEPS.indexOf(statusName);
+            const isCancelled = statusName === "Cancelled";
 
             return (
-              <div key={order.id} className="fm-card p-4">
-                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
-                  <div>
-                    <h6 className="fw-bold mb-1">Order #{order.id}</h6>
-                    <span className="text-muted small d-inline-flex align-items-center gap-1">
-                      <Calendar size={14} />
-                      {new Date(order.created_at).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
+              <div key={order.id} className="fm-card overflow-hidden">
+                {/* ORDER HEADER */}
+                <div className="bg-light px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div className="d-flex flex-wrap align-items-center gap-3">
+                    <div>
+                      <div className="fw-bold text-dark">Order #{order.id}</div>
+                      <span className="text-muted small d-inline-flex align-items-center gap-1">
+                        <Calendar size={13} />
+                        {new Date(order.created_at).toLocaleString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="d-flex align-items-center gap-2">
-                    <span className={`badge rounded-pill px-3 py-2 fw-semibold ${getStatusBadge(order.status_name)}`}>
-                      {order.status_name || "Pending"}
+                    <span
+                      className={`badge rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1 ${statusMeta.badge}`}
+                    >
+                      <StatusIcon size={14} />
+                      <span>{statusName}</span>
                     </span>
-                    {order.status_name === "Pending" && (
+                    {statusName === "Pending" && (
                       <button
-                        className="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                        className="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 fw-semibold"
                         disabled={cancellingId === order.id}
                         onClick={() => handleCancelOrder(order.id)}
                       >
                         <XCircle size={14} />
-                        <span>{cancellingId === order.id ? "Cancelling..." : "Cancel"}</span>
+                        <span>{cancellingId === order.id ? "Cancelling..." : "Cancel Order"}</span>
                       </button>
                     )}
                   </div>
                 </div>
 
-                <div className="d-flex flex-column gap-2 mb-3">
-                  {items.map((item, idx) => (
-                    <div key={idx} className="d-flex justify-content-between small">
-                      <span>
-                        {item.product_name || `Product #${item.product}`}{" "}
-                        <span className="text-muted">
-                          x {item.quantity} {item.unit_name || ""}
+                {/* PROGRESS STEPPER */}
+                {!isCancelled && currentStepIdx >= 0 && (
+                  <div className="px-4 pt-3 pb-2 border-bottom bg-white">
+                    <div className="row g-2 text-center">
+                      {ORDER_STEPS.map((step, idx) => {
+                        const completed = idx <= currentStepIdx;
+                        return (
+                          <div key={step} className="col-3">
+                            <div
+                              className="rounded-pill mb-1"
+                              style={{
+                                height: "5px",
+                                background: completed ? "var(--fm-primary)" : "#e2e8f0",
+                              }}
+                            />
+                            <span
+                              className={`small fw-semibold ${
+                                completed ? "text-success" : "text-muted"
+                              }`}
+                              style={{ fontSize: "0.75rem" }}
+                            >
+                              {step}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* ITEMS LIST */}
+                <div className="p-4">
+                  <div className="d-flex flex-column gap-3 mb-3">
+                    {items.map((item, idx) => (
+                      <div key={idx} className="d-flex align-items-center gap-3">
+                        <div
+                          className="bg-light rounded-3 p-1 flex-shrink-0 d-flex align-items-center justify-content-center"
+                          style={{ width: 52, height: 52 }}
+                        >
+                          {item.product_image ? (
+                            <img
+                              src={item.product_image}
+                              alt={item.product_name}
+                              className="h-100 w-100"
+                              style={{ objectFit: "contain" }}
+                            />
+                          ) : (
+                            <Package size={20} className="text-muted" />
+                          )}
+                        </div>
+                        <div className="flex-grow-1 min-w-0">
+                          <div className="fw-semibold text-dark text-truncate">
+                            {item.product_name || `Product #${item.product}`}
+                          </div>
+                          <div className="text-muted small">
+                            Qty: {item.quantity} {item.unit_name || ""}
+                          </div>
+                        </div>
+                        <div className="fw-bold text-dark flex-shrink-0">
+                          ₹{Number(item.price || 0).toFixed(2)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* ORDER FOOTER */}
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 border-top">
+                    <div className="d-flex flex-wrap align-items-center gap-3 small text-muted">
+                      <span className="d-inline-flex align-items-center gap-1">
+                        <MapPin size={14} className="text-success flex-shrink-0" />
+                        <span>
+                          {order.name ? `${order.name} — ` : ""}
+                          {order.address}, {order.city}
+                          {order.state ? `, ${order.state}` : ""}
                         </span>
                       </span>
-                      <span className="fw-semibold">₹{Number(item.price || 0).toFixed(2)}</span>
+                      {order.phone && (
+                        <span className="d-inline-flex align-items-center gap-1">
+                          <Phone size={13} className="text-success" />
+                          <span>{order.phone}</span>
+                        </span>
+                      )}
+                      <span className="badge bg-light text-dark border rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 fw-normal">
+                        <CreditCard size={12} className="text-success" />
+                        <span>{order.payment_method || "Cash on Delivery"}</span>
+                      </span>
                     </div>
-                  ))}
-                </div>
 
-                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
-                  <div className="d-flex flex-wrap align-items-center gap-2">
-                    <span className="text-muted small d-inline-flex align-items-center gap-1">
-                      <MapPin size={14} className="text-success" />
-                      {order.address}, {order.city}
-                    </span>
-                    <span className="badge bg-light text-dark border rounded-pill px-2 py-1 fw-normal">
-                      {order.payment_method || "Cash on Delivery"}
-                    </span>
-                  </div>
-                  <div className="fw-bold fs-5 text-success">
-                    Total: ₹{Number(orderTotal).toFixed(2)}
+                    <div className="text-end ms-auto">
+                      <span className="text-muted small d-block">Total Paid</span>
+                      <span className="fw-bold fs-5 text-success">
+                        ₹{Number(orderTotal).toFixed(2)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

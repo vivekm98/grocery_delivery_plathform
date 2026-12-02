@@ -9,10 +9,11 @@ ALLOWED_PAYMENT_METHODS = ("Cash on Delivery", "UPI on Delivery", "Demo Card")
 class OrderItemSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     unit_name = serializers.CharField(source="product.unit.name", read_only=True)
+    product_image = serializers.ImageField(source="product.image", read_only=True)
 
     class Meta:
         model = OrderItem
-        fields = ["product", "product_name", "unit_name", "quantity", "price"]
+        fields = ["product", "product_name", "unit_name", "product_image", "quantity", "price"]
 
 
 class OrderSerializer(serializers.ModelSerializer):

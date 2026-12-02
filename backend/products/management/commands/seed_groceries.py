@@ -12,6 +12,42 @@ from products.models import Category, Product, Unit
 
 
 DUMMYJSON_GROCERIES_URL = "https://dummyjson.com/products/category/groceries?limit=50"
+SKIP_DUMMYJSON_TITLES = {"beef steak"}
+
+THEMEALDB_GROCERIES = [
+    ("Avocado", "Fresh Fruits", "piece", 120.0, "Creamy ripe Hass avocados rich in healthy fats."),
+    ("Banana", "Fresh Fruits", "kg", 60.0, "Naturally sweet farm-fresh bananas for breakfast and smoothies."),
+    ("Blueberries", "Fresh Fruits", "pack", 190.0, "Antioxidant-rich fresh blueberries packed with flavor."),
+    ("Orange", "Fresh Fruits", "kg", 95.0, "Juicy vitamin-C rich Nagpur oranges."),
+    ("Pineapple", "Fresh Fruits", "piece", 85.0, "Sweet tropical golden pineapple, ready to slice."),
+    ("Raspberries", "Fresh Fruits", "pack", 210.0, "Delicate, tangy-sweet fresh raspberries."),
+    ("Broccoli", "Organic Vegetables", "piece", 75.0, "Crisp green broccoli florets, ideal for stir-fries and steaming."),
+    ("Carrots", "Organic Vegetables", "kg", 55.0, "Sweet crunchy orange carrots, freshly harvested."),
+    ("Cabbage", "Organic Vegetables", "piece", 45.0, "Fresh crisp green cabbage head for salads and stir-fries."),
+    ("Garlic", "Organic Vegetables", "kg", 140.0, "Aromatic whole garlic bulbs for everyday cooking."),
+    ("Ginger", "Organic Vegetables", "kg", 160.0, "Fresh zesty ginger root for tea and Indian dishes."),
+    ("Mushrooms", "Organic Vegetables", "pack", 65.0, "Tender white button mushrooms, cleaned and packed fresh."),
+    ("Spinach", "Organic Vegetables", "pack", 40.0, "Tender organic baby spinach leaves, triple-washed."),
+    ("Tomatoes", "Organic Vegetables", "kg", 45.0, "Vine-ripened juicy red tomatoes for salads and gravies."),
+    ("Butter", "Dairy & Eggs", "pack", 110.0, "Rich, creamy salted table butter."),
+    ("Cheddar Cheese", "Dairy & Eggs", "pack", 220.0, "Aged sharp cheddar cheese block for sandwiches and pasta."),
+    ("Greek Yogurt", "Dairy & Eggs", "pack", 95.0, "Thick, protein-packed plain Greek yogurt."),
+    ("Mozzarella", "Dairy & Eggs", "pack", 185.0, "Soft, stretchy mozzarella cheese for pizzas and bakes."),
+    ("Paneer", "Dairy & Eggs", "pack", 125.0, "Soft, fresh malai paneer cubes."),
+    ("Prawns", "Meat & Seafood", "kg", 480.0, "Cleaned, deveined fresh coastal prawns."),
+    ("Salmon", "Meat & Seafood", "kg", 790.0, "Fresh Atlantic salmon fillets rich in Omega-3."),
+    ("Tuna", "Meat & Seafood", "pack", 260.0, "Lean, protein-rich tuna steaks."),
+    ("Almonds", "Pantry & Essentials", "pack", 295.0, "Crunchy California raw almonds."),
+    ("Basmati Rice", "Pantry & Essentials", "kg", 145.0, "Extra-long grain aged aromatic Basmati rice."),
+    ("Brown Sugar", "Pantry & Essentials", "kg", 85.0, "Natural unrefined brown cane sugar."),
+    ("Chickpeas", "Pantry & Essentials", "kg", 115.0, "Premium kabuli chana / chickpeas for curries and hummus."),
+    ("Cinnamon", "Pantry & Essentials", "pack", 90.0, "Fragrant Ceylon cinnamon sticks."),
+    ("Dark Chocolate", "Bakery & Snacks", "pack", 150.0, "Rich 70% cocoa dark chocolate bar."),
+    ("Oats", "Bakery & Snacks", "kg", 130.0, "Wholegrain rolled oats for a healthy morning bowl."),
+    ("Olive Oil", "Pantry & Essentials", "litre", 540.0, "Cold-pressed extra virgin olive oil."),
+    ("Peanut Butter", "Bakery & Snacks", "pack", 195.0, "Creamy roasted peanut butter with zero added sugar."),
+    ("Plain Flour", "Pantry & Essentials", "kg", 65.0, "Fine-milled all-purpose baking & cooking flour."),
+]
 
 CATEGORY_META = {
     "Fresh Fruits": "Handpicked seasonal and organic fruits",
@@ -20,6 +56,7 @@ CATEGORY_META = {
     "Meat & Seafood": "Fresh cuts of meat and seafood",
     "Beverages": "Refreshing juices, coffee, water, and soft drinks",
     "Pantry & Essentials": "Rice, cooking oil, honey, and daily household staples",
+    "Bakery & Snacks": "Wholesome oats, nut butters, and sweet treats",
 }
 
 
@@ -61,6 +98,7 @@ def _download_png(url: str) -> bytes | None:
     with urllib.request.urlopen(req, timeout=15) as resp:
         raw = resp.read()
     img = Image.open(BytesIO(raw)).convert("RGBA")
+    img.thumbnail((512, 512), Image.Resampling.LANCZOS)
     out = BytesIO()
     img.save(out, format="PNG")
     return out.getvalue()
@@ -107,6 +145,8 @@ class Command(BaseCommand):
 
         for item in items:
             title = item["title"].strip()[:100]
+            if title.lower() in SKIP_DUMMYJSON_TITLES:
+                continue
             imported_names.add(title)
             cat_name = _map_category(item)
             unit_name = _map_unit(item)
@@ -139,6 +179,36 @@ class Command(BaseCommand):
                             cat.image.save(f"{_slug(cat_name)}.png", ContentFile(png_bytes), save=True)
                 except Exception as exc:
                     self.stdout.write(self.style.WARNING(f"Image skipped for {title}: {exc}"))
+
+            if created:
+                created_count += 1
+            else:
+                updated_count += 1
+
+        for title, cat_name, unit_name, price_inr, desc in THEMEALDB_GROCERIES:
+            imported_names.add(title)
+            product, created = Product.objects.update_or_create(
+                name=title,
+                defaults={
+                    "description": desc,
+                    "price": price_inr,
+                    "category": categories[cat_name],
+                    "unit": units[unit_name],
+                    "stock": 45,
+                },
+            )
+            encoded_name = urllib.request.quote(title)
+            img_url = f"https://www.themealdb.com/images/ingredients/{encoded_name}.png"
+            try:
+                png_bytes = _download_png(img_url)
+                if png_bytes:
+                    filename = f"{_slug(title)}.png"
+                    product.image.save(filename, ContentFile(png_bytes), save=True)
+                    cat = categories[cat_name]
+                    if not cat.image or not cat.image.storage.exists(cat.image.name):
+                        cat.image.save(f"{_slug(cat_name)}.png", ContentFile(png_bytes), save=True)
+            except Exception as exc:
+                self.stdout.write(self.style.WARNING(f"Image skipped for {title}: {exc}"))
 
             if created:
                 created_count += 1

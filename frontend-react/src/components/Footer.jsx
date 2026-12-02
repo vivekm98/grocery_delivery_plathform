@@ -39,7 +39,7 @@ const Footer = () => {
             <ul className="list-unstyled d-flex flex-column gap-2 small text-secondary">
               <li>⚡ 15-Minute Express Delivery</li>
               <li>🥬 100% Farm-Fresh Guarantee</li>
-              <li>🔐 OTP-Verified Accounts</li>
+              <li>🔐 JWT-Secured Accounts</li>
               <li>📦 Real-Time Order Tracking</li>
             </ul>
           </div>
@@ -52,10 +52,10 @@ const Footer = () => {
                 <MapPin size={15} className="text-success" /> Maharashtra, India
               </li>
               <li className="d-flex align-items-center gap-2">
-                <Mail size={15} className="text-success" /> support@grocify.app
+                <Mail size={15} className="text-success" /> grocifyservice@gmail.com
               </li>
               <li className="d-flex align-items-center gap-2">
-                <Phone size={15} className="text-success" /> +91 98765 43210
+                <Phone size={15} className="text-success" /> +91 93700 90497
               </li>
             </ul>
           </div>

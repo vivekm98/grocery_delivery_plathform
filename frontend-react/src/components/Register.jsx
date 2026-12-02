@@ -3,194 +3,178 @@ import axiosInstance from "./axiosInstance";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingBag, ShieldCheck, Zap, Leaf, CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Leaf, Lock, ShieldCheck, ShoppingBag, User, Zap } from "lucide-react";
 
 const Register = () => {
-	const [username, SetUsername] = useState("");
-	const [password, SetPassword] = useState("");
-	const [error, Seterror] = useState({});
-	const [success, Setsuccess] = useState(false);
-	const [loading, Setloading] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState({});
+  const [success, setSuccess] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-	const navigate = useNavigate();
+  const navigate = useNavigate();
 
-	const handelRegistration = async (e) => {
-		e.preventDefault();
-		Seterror({});
+  const handleRegistration = async (e) => {
+    e.preventDefault();
+    setError({});
 
-		const trimmedUsername = username.trim();
-		const nextErrors = {};
-		if (!trimmedUsername) {
-			nextErrors.username = "Username is required.";
-		} else if (trimmedUsername.length < 3) {
-			nextErrors.username = "Username must be at least 3 characters.";
-		} else if (!/^[a-zA-Z0-9_.-]+$/.test(trimmedUsername)) {
-			nextErrors.username = "Use only letters, numbers, underscores, dots, or hyphens.";
-		}
+    const trimmedUsername = username.trim();
+    const nextErrors = {};
+    if (!trimmedUsername) {
+      nextErrors.username = "Username is required.";
+    } else if (trimmedUsername.length < 3) {
+      nextErrors.username = "Username must be at least 3 characters.";
+    } else if (!/^[a-zA-Z0-9_.-]+$/.test(trimmedUsername)) {
+      nextErrors.username = "Use only letters, numbers, underscores, dots, or hyphens.";
+    }
 
-		if (!password) {
-			nextErrors.password = "Password is required.";
-		} else if (password.length < 8) {
-			nextErrors.password = "Password must be at least 8 characters.";
-		}
+    if (!password) {
+      nextErrors.password = "Password is required.";
+    } else if (password.length < 8) {
+      nextErrors.password = "Password must be at least 8 characters.";
+    }
 
-		if (Object.keys(nextErrors).length > 0) {
-			Seterror(nextErrors);
-			return;
-		}
+    if (Object.keys(nextErrors).length > 0) {
+      setError(nextErrors);
+      return;
+    }
 
-		Setloading(true);
-		const userData = {
-			username: trimmedUsername,
-			password,
-		};
+    setLoading(true);
+    try {
+      await axiosInstance.post("/register/", {
+        username: trimmedUsername,
+        password,
+      });
+      setError({});
+      setSuccess(true);
+      setTimeout(() => navigate("/login"), 1200);
+    } catch (err) {
+      setError(err.response?.data || { detail: "Registration failed. Please try again." });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-		try {
-			await axiosInstance.post("/register/", userData);
-			Seterror({});
-			Setsuccess(true);
-			setTimeout(() => navigate("/login"), 1200);
-		} catch (err) {
-			Seterror(err.response?.data || { detail: "Registration failed. Please try again." });
-		} finally {
-			Setloading(false);
-		}
-	};
+  return (
+    <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 70px)" }}>
+      <div className="container py-3" style={{ maxWidth: "460px" }}>
+        <div className="fm-card p-4 p-md-5">
+          {/* BRAND HEADER */}
+          <div className="text-center mb-4">
+            <div className="fm-pill-badge mb-3">
+              <ShoppingBag size={14} />
+              <span>Free Account</span>
+            </div>
+            <h3 className="fw-bold mb-1">Create Account</h3>
+            <p className="text-muted small mb-0">
+              Quick 30-second signup with username &amp; password
+            </p>
+          </div>
 
-	return (
-		<div className="min-vh-100 d-flex align-items-center justify-content-center py-4 px-3" style={{ background: "#f1f5f9" }}>
-			<div className="container" style={{ maxWidth: "940px" }}>
-				<div className="fm-card overflow-hidden shadow-lg border-0" style={{ borderRadius: "24px" }}>
-					<div className="row g-0">
-						{/* LEFT VISUAL SHOWCASE PANEL */}
-						<div
-							className="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-5 text-white"
-							style={{
-								background: "linear-gradient(155deg, #064e3b 0%, #059669 55%, #10b981 100%)",
-							}}
-						>
-							<div>
-								<div className="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill mb-4" style={{ background: "rgba(255,255,255,0.15)" }}>
-									<ShoppingBag size={18} />
-									<span className="fw-bold small">Grocify Express</span>
-								</div>
-								<h2 className="fw-bold mb-3" style={{ lineHeight: 1.2 }}>
-									Farm-Fresh Groceries in 15 Minutes.
-								</h2>
-								<p className="small opacity-75 mb-4">
-									Join thousands of shoppers getting organic produce, dairy, and daily essentials delivered fast.
-								</p>
-							</div>
+          {success && (
+            <div className="alert alert-success d-flex align-items-center justify-content-center gap-2 py-2 small">
+              <CheckCircle2 size={18} />
+              <span>Account created! Redirecting to login...</span>
+            </div>
+          )}
 
-							<div className="d-flex flex-column gap-3">
-								<div className="p-3 rounded-4 d-flex align-items-center gap-3" style={{ background: "rgba(255,255,255,0.12)", backdropFilter: "blur(8px)" }}>
-									<Zap size={22} className="text-warning flex-shrink-0" />
-									<div>
-										<div className="fw-bold small">Lightning Fast Delivery</div>
-										<div className="opacity-75" style={{ fontSize: "0.78rem" }}>Track your basket live to your door</div>
-									</div>
-								</div>
-								<div className="p-3 rounded-4 d-flex align-items-center gap-3" style={{ background: "rgba(255,255,255,0.12)", backdropFilter: "blur(8px)" }}>
-									<Leaf size={22} className="text-light flex-shrink-0" />
-									<div>
-										<div className="fw-bold small">100% Farm Fresh</div>
-										<div className="opacity-75" style={{ fontSize: "0.78rem" }}>Handpicked quality every morning</div>
-									</div>
-								</div>
-								<div className="p-3 rounded-4 d-flex align-items-center gap-3" style={{ background: "rgba(255,255,255,0.12)", backdropFilter: "blur(8px)" }}>
-									<ShieldCheck size={22} className="text-info flex-shrink-0" />
-									<div>
-										<div className="fw-bold small">JWT Protected</div>
-										<div className="opacity-75" style={{ fontSize: "0.78rem" }}>Secure accounts & instant checkout</div>
-									</div>
-								</div>
-							</div>
-						</div>
+          {error.detail && (
+            <div className="alert alert-danger py-2 small text-center">
+              {error.detail}
+            </div>
+          )}
 
-						{/* RIGHT FORM PANEL */}
-						<div className="col-lg-7 bg-white p-4 p-md-5 d-flex flex-column justify-content-center">
-							<div className="d-flex justify-content-between align-items-center mb-4">
-								<div>
-									<h3 className="fw-bold mb-1">Create Account</h3>
-									<p className="text-muted small mb-0">
-										Quick 30-second signup with username &amp; password
-									</p>
-								</div>
-								<span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 fw-semibold">
-									Free Signup
-								</span>
-							</div>
+          <form onSubmit={handleRegistration} noValidate>
+            <div className="mb-3">
+              <label htmlFor="username" className="form-label small fw-semibold">
+                Username
+              </label>
+              <div className="input-group">
+                <span className="input-group-text bg-light border-end-0 text-muted">
+                  <User size={16} />
+                </span>
+                <input
+                  type="text"
+                  className={`form-control border-start-0 ${error.username ? "is-invalid" : ""}`}
+                  id="username"
+                  placeholder="Choose a username (min 3 chars)"
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (error.username) setError((p) => ({ ...p, username: "" }));
+                  }}
+                />
+                {error.username && (
+                  <div className="invalid-feedback">{error.username}</div>
+                )}
+              </div>
+            </div>
 
-							{success && (
-								<div className="alert alert-success d-flex align-items-center gap-2 py-2 small">
-									<CheckCircle2 size={18} />
-									<span>Account created! Redirecting to login...</span>
-								</div>
-							)}
+            <div className="mb-4">
+              <label htmlFor="password" className="form-label small fw-semibold">
+                Create Password
+              </label>
+              <div className="input-group">
+                <span className="input-group-text bg-light border-end-0 text-muted">
+                  <Lock size={16} />
+                </span>
+                <input
+                  type="password"
+                  className={`form-control border-start-0 ${error.password ? "is-invalid" : ""}`}
+                  id="password"
+                  placeholder="Minimum 8 characters"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error.password) setError((p) => ({ ...p, password: "" }));
+                  }}
+                />
+                {error.password && (
+                  <div className="invalid-feedback">{error.password}</div>
+                )}
+              </div>
+            </div>
 
-							{error.detail && (
-								<div className="alert alert-danger py-2 small">
-									{error.detail}
-								</div>
-							)}
+            <button
+              type="submit"
+              className="btn btn-fm-primary w-100 py-3 fw-semibold"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <FontAwesomeIcon icon={faSpinner} spin className="me-2" />
+                  Creating Account...
+                </>
+              ) : (
+                "Create Account"
+              )}
+            </button>
+          </form>
 
-							<form onSubmit={handelRegistration}>
-								<div className="form-floating mb-3">
-									<input
-										type="text"
-										className="form-control"
-										id="username"
-										placeholder="Username"
-										value={username}
-										onChange={(e) => SetUsername(e.target.value)}
-									/>
-									<label htmlFor="username">Username</label>
-									{error.username && <small className="text-danger">{error.username}</small>}
-								</div>
+          <div className="text-center mt-4">
+            <small className="text-muted">
+              Already have an account?{" "}
+              <Link to="/login" className="fw-bold text-success">
+                Sign In
+              </Link>
+            </small>
+          </div>
 
-								<div className="form-floating mb-4">
-									<input
-										type="password"
-										className="form-control"
-										id="password"
-										placeholder="Password"
-										value={password}
-										onChange={(e) => SetPassword(e.target.value)}
-									/>
-									<label htmlFor="password">Create Password (min 8 chars)</label>
-									{error.password && <small className="text-danger">{error.password}</small>}
-								</div>
-
-								<button
-									type="submit"
-									className="btn btn-fm-primary w-100 py-3 fw-semibold"
-									disabled={loading}
-								>
-									{loading ? (
-										<>
-											<FontAwesomeIcon icon={faSpinner} spin className="me-2" />
-											Creating Account...
-										</>
-									) : (
-										"Create Account"
-									)}
-								</button>
-							</form>
-
-							<div className="text-center mt-4">
-								<small className="text-muted">
-									Already have an account?{" "}
-									<Link to="/login" className="fw-bold text-success text-decoration-none">
-										Sign In
-									</Link>
-								</small>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	);
+          <div className="d-flex justify-content-center gap-3 flex-wrap pt-4 mt-4 border-top text-muted" style={{ fontSize: "0.75rem" }}>
+            <span className="d-inline-flex align-items-center gap-1">
+              <Zap size={13} className="text-success" /> 15-Min Delivery
+            </span>
+            <span className="d-inline-flex align-items-center gap-1">
+              <Leaf size={13} className="text-success" /> 100% Farm Fresh
+            </span>
+            <span className="d-inline-flex align-items-center gap-1">
+              <ShieldCheck size={13} className="text-success" /> JWT Secure
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default Register;

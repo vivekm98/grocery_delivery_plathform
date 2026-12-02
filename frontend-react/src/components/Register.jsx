@@ -7,8 +7,6 @@ import { ShoppingBag, ShieldCheck, Zap, Leaf, CheckCircle2 } from "lucide-react"
 
 const Register = () => {
 	const [username, SetUsername] = useState("");
-	const [fullName, SetFullName] = useState("");
-	const [email, SetEmail] = useState("");
 	const [password, SetPassword] = useState("");
 	const [error, Seterror] = useState({});
 	const [success, Setsuccess] = useState(false);
@@ -20,10 +18,9 @@ const Register = () => {
 		e.preventDefault();
 		Seterror({});
 
-		if (!username.trim() || !email.trim() || password.length < 8) {
+		if (!username.trim() || password.length < 8) {
 			Seterror({
 				username: !username.trim() ? "Username is required." : "",
-				email: !email.trim() ? "Email is required." : "",
 				password: password.length < 8 ? "Password must be at least 8 characters." : "",
 			});
 			return;
@@ -32,8 +29,6 @@ const Register = () => {
 		Setloading(true);
 		const userData = {
 			username: username.trim(),
-			full_name: fullName.trim(),
-			email: email.trim(),
 			password,
 		};
 
@@ -140,33 +135,7 @@ const Register = () => {
 									{error.username && <small className="text-danger">{error.username}</small>}
 								</div>
 
-								<div className="form-floating mb-3">
-									<input
-										type="text"
-										className="form-control"
-										id="fullName"
-										placeholder="Full Name (optional)"
-										value={fullName}
-										onChange={(e) => SetFullName(e.target.value)}
-									/>
-									<label htmlFor="fullName">Full Name (optional)</label>
-									{error.full_name && <small className="text-danger">{error.full_name}</small>}
-								</div>
-
-								<div className="form-floating mb-3">
-									<input
-										type="email"
-										className="form-control"
-										id="email"
-										placeholder="Email"
-										value={email}
-										onChange={(e) => SetEmail(e.target.value)}
-									/>
-									<label htmlFor="email">Email address</label>
-									{error.email && <small className="text-danger">{error.email}</small>}
-								</div>
-
-								<div className="form-floating mb-3">
+								<div className="form-floating mb-4">
 									<input
 										type="password"
 										className="form-control"

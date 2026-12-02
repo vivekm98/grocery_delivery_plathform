@@ -19,6 +19,7 @@ class Order(models.Model):
     city = models.CharField(max_length=100)
     state = models.CharField(max_length=100)
     country = models.CharField(max_length=100)
+    payment_method = models.CharField(max_length=50, default="Cash on Delivery")
     status = models.ForeignKey(OrderStatus, on_delete=models.CASCADE, default=get_default_order_status)
     
 

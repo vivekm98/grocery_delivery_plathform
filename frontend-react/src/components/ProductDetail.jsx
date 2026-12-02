@@ -1,6 +1,6 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Minus, Plus, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, ShoppingCart } from "lucide-react";
 import axiosInstance from "./axiosInstance";
 import { useToast } from "./ToastContext";
 import { AuthContext } from "./AuthProvider";
@@ -14,15 +14,41 @@ const ProductDetail = () => {
   const { refreshCartCount } = useCart();
 
   const [product, setProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
+  const relatedScrollRef = useRef(null);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setLoading(true);
     const fetchProduct = async () => {
       try {
         const res = await axiosInstance.get(`/products/${id}/`);
-        setProduct(res.data);
+        const current = res.data;
+        setProduct(current);
         setQuantity(1);
+
+        const [catRes, allRes] = await Promise.all([
+          current.category
+            ? axiosInstance.get(`/products/?category=${current.category}`)
+            : Promise.resolve({ data: [] }),
+          axiosInstance.get("/products/?page=1"),
+        ]);
+
+        const catItems = Array.isArray(catRes.data) ? catRes.data : catRes.data?.results || [];
+        const allItems = Array.isArray(allRes.data) ? allRes.data : allRes.data?.results || [];
+        const seen = new Set([current.id]);
+        const merged = [];
+
+        for (const item of [...catItems, ...allItems]) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            merged.push(item);
+          }
+          if (merged.length >= 10) break;
+        }
+        setRelatedProducts(merged);
       } catch (err) {
         console.error("Product fetch error", err);
       } finally {
@@ -31,6 +57,14 @@ const ProductDetail = () => {
     };
     fetchProduct();
   }, [id]);
+
+  const scrollRelated = (direction) => {
+    if (!relatedScrollRef.current) return;
+    relatedScrollRef.current.scrollBy({
+      left: direction * 260,
+      behavior: "smooth",
+    });
+  };
 
   const handleQuantityChange = (value) => {
     if (value < 1 || (product && value > product.stock)) return;
@@ -157,6 +191,68 @@ const ProductDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* RELATED PRODUCTS CAROUSEL (AMAZON-STYLE HORIZONTAL SCROLL) */}
+      {relatedProducts.length > 0 && (
+        <div className="mt-5">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <span className="text-success fw-bold small text-uppercase">More Like This</span>
+              <h4 className="fw-bold mb-0">Related Groceries</h4>
+            </div>
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                className="btn btn-light border rounded-circle p-2"
+                aria-label="Scroll left"
+                onClick={() => scrollRelated(-1)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-light border rounded-circle p-2"
+                aria-label="Scroll right"
+                onClick={() => scrollRelated(1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={relatedScrollRef}
+            className="d-flex gap-3 pb-2"
+            style={{ overflowX: "auto", scrollBehavior: "smooth" }}
+          >
+            {relatedProducts.map((item) => (
+              <div
+                key={item.id}
+                className="fm-card fm-card-hover flex-shrink-0 overflow-hidden d-flex flex-column"
+                style={{ width: "210px", cursor: "pointer" }}
+                onClick={() => navigate(`/product/${item.id}`)}
+              >
+                <div className="bg-light p-3 text-center" style={{ height: "145px" }}>
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="h-100 w-100"
+                    style={{ objectFit: "contain" }}
+                  />
+                </div>
+                <div className="p-3 d-flex flex-column flex-grow-1">
+                  <span className="text-muted small text-truncate">{item.category_name}</span>
+                  <h6 className="fw-bold mb-1 text-truncate">{item.name}</h6>
+                  <div className="mt-auto pt-1">
+                    <span className="fw-bold text-success">₹{item.price}</span>
+                    <span className="text-muted small"> / {item.unit_name}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

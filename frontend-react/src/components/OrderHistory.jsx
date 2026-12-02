@@ -139,11 +139,16 @@ const OrderHistory = () => {
                   ))}
                 </div>
 
-                <div className="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top">
-                  <span className="text-muted small d-inline-flex align-items-center gap-1">
-                    <MapPin size={14} className="text-success" />
-                    {order.address}, {order.city}
-                  </span>
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
+                  <div className="d-flex flex-wrap align-items-center gap-2">
+                    <span className="text-muted small d-inline-flex align-items-center gap-1">
+                      <MapPin size={14} className="text-success" />
+                      {order.address}, {order.city}
+                    </span>
+                    <span className="badge bg-light text-dark border rounded-pill px-2 py-1 fw-normal">
+                      {order.payment_method || "Cash on Delivery"}
+                    </span>
+                  </div>
                   <div className="fw-bold fs-5 text-success">
                     Total: ₹{Number(orderTotal).toFixed(2)}
                   </div>

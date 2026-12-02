@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { MapPin, CheckCircle2 } from "lucide-react";
+import { MapPin, CheckCircle2, CreditCard } from "lucide-react";
 import axiosInstance from "./axiosInstance";
 import { useToast } from "./ToastContext";
 import { useCart } from "./CartContext";
@@ -21,6 +21,7 @@ const OrderForm = () => {
     city: "",
     state: "",
     country: "India",
+    payment_method: "Cash on Delivery",
   });
 
   const totalPrice = items.reduce(
@@ -145,6 +146,45 @@ const OrderForm = () => {
                     onChange={handleChange}
                     required
                   />
+                </div>
+              </div>
+
+              <div className="mt-4 pt-3 border-top">
+                <div className="d-flex align-items-center gap-2 mb-3">
+                  <CreditCard size={18} className="text-success" />
+                  <h6 className="fw-bold mb-0">Payment Method</h6>
+                </div>
+                <div className="row g-2">
+                  {[
+                    { value: "Cash on Delivery", label: "Cash on Delivery", hint: "Pay at doorstep" },
+                    { value: "UPI on Delivery", label: "UPI on Delivery", hint: "GPay / PhonePe / Paytm" },
+                    { value: "Demo Card", label: "Demo Card", hint: "Simulated (no charge)" },
+                  ].map((option) => {
+                    const active = form.payment_method === option.value;
+                    return (
+                      <div key={option.value} className="col-md-4">
+                        <label
+                          className={`d-block p-3 rounded-3 border h-100 ${
+                            active ? "border-success bg-success bg-opacity-10" : "bg-light"
+                          }`}
+                          style={{ cursor: "pointer" }}
+                        >
+                          <input
+                            type="radio"
+                            name="payment_method"
+                            value={option.value}
+                            checked={active}
+                            onChange={handleChange}
+                            className="form-check-input me-2"
+                          />
+                          <span className="fw-semibold small d-block">{option.label}</span>
+                          <span className="text-muted" style={{ fontSize: "0.75rem" }}>
+                            {option.hint}
+                          </span>
+                        </label>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

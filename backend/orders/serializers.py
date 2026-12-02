@@ -26,6 +26,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "city",
             "state",
             "country",
+            "payment_method",
             "items",
             "total_amount",
             "created_at",

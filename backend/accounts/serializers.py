@@ -30,7 +30,7 @@ class UserSerializer(serializers.ModelSerializer):
     first_name = serializers.CharField(required=False, allow_blank=True, default="")
     last_name = serializers.CharField(required=False, allow_blank=True, default="")
     phone = serializers.CharField(write_only=True, required=False, allow_blank=True, default="")
-    email = serializers.EmailField(required=True)
+    email = serializers.EmailField(required=False, allow_blank=True, default="")
     password = serializers.CharField(write_only=True, min_length=8, style={'input_type': 'password'})
     otp = serializers.CharField(write_only=True, required=False, allow_blank=True, default="", min_length=6, max_length=6)
 
@@ -38,13 +38,23 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['username', 'full_name', 'first_name', 'last_name', 'phone', 'email', 'password', 'otp']
 
+    def validate_username(self, value):
+        cleaned = (value or "").strip()
+        if cleaned and User.objects.filter(username__iexact=cleaned).exists():
+            raise serializers.ValidationError("A user with this username already exists.")
+        return cleaned
+
     def validate_email(self, value):
-        if User.objects.filter(email__iexact=value).exists():
+        cleaned = (value or "").strip().lower()
+        if cleaned and User.objects.filter(email__iexact=cleaned).exists():
             raise serializers.ValidationError("A user with this email already exists.")
-        return value.lower()
+        return cleaned
 
     def validate(self, attrs):
-        email = attrs.get("email", "").lower()
+        username = (attrs.get("username") or "").strip()
+        email = (attrs.get("email") or "").strip().lower()
+        if not username and not email:
+            raise serializers.ValidationError({"username": "Username is required."})
         otp_code = (attrs.get("otp") or "").strip()
         if otp_code:
             attrs["_otp_record"] = verify_and_get_otp(email, otp_code)

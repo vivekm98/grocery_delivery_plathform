@@ -1,5 +1,8 @@
 from datetime import timedelta
+import json
 import secrets
+import urllib.error
+import urllib.request
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
@@ -104,18 +107,67 @@ class SendOTPView(APIView):
         otp_code = f"{secrets.randbelow(1000000):06d}"
         EmailOTP.objects.create(email=email, otp=otp_code)
 
-        send_mail(
-            subject="Your Grocify Verification Code",
-            message=f"Welcome to Grocify!\n\nYour 6-digit OTP code is: {otp_code}\n\nThis code expires in 5 minutes.",
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            fail_silently=False,
-        )
+        try:
+            _send_otp_email(email, otp_code)
+        except (urllib.error.HTTPError, urllib.error.URLError, Exception) as exc:
+            detail = ""
+            if isinstance(exc, urllib.error.HTTPError):
+                try:
+                    detail = exc.read().decode("utf-8", errors="ignore")
+                except Exception:
+                    detail = str(exc)
+            else:
+                detail = str(exc)
+            return Response(
+                {"error": "Failed to send OTP email. Please try again.", "detail": detail},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         return Response(
             {"message": "OTP sent successfully to your email."},
             status=status.HTTP_200_OK,
         )
+
+
+def _send_otp_email(email: str, otp_code: str) -> None:
+    """Send the 6-digit OTP via Resend HTTPS API when configured, else Django send_mail."""
+    subject = "Your Grocify Verification Code"
+    body = (
+        f"Welcome to Grocify!\n\n"
+        f"Your 6-digit OTP code is: {otp_code}\n\n"
+        f"This code expires in 5 minutes."
+    )
+    resend_api_key = getattr(settings, "RESEND_API_KEY", "")
+    is_locmem = settings.EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend"
+
+    if resend_api_key and not is_locmem:
+        payload = json.dumps({
+            "from": getattr(settings, "RESEND_FROM_EMAIL", "Grocify <onboarding@resend.dev>"),
+            "to": [email],
+            "subject": subject,
+            "text": body,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {resend_api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "Grocify/1.0",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            resp.read()
+        return
+
+    send_mail(
+        subject=subject,
+        message=body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[email],
+        fail_silently=False,
+    )
 
 
 class VerifyOTPView(APIView):

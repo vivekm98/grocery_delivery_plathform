@@ -223,6 +223,10 @@ if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
+# Resend HTTP Email API (recommended on Render Free Tier where SMTP ports are blocked)
+RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
+RESEND_FROM_EMAIL = os.getenv('RESEND_FROM_EMAIL', 'Grocify <onboarding@resend.dev>').strip()
+
 #---Media configuration
 
 MEDIA_URL = '/media/'

@@ -52,7 +52,6 @@ const Home = () => {
   const handleAddToCart = async (e, productId, productName) => {
     e.stopPropagation();
     if (!isLoggedIn) {
-      showToast("Please sign in to add items to your cart.", "error");
       navigate("/login");
       return;
     }
@@ -61,7 +60,6 @@ const Home = () => {
       await refreshCartCount();
       showToast(`${productName} added to cart!`);
     } catch {
-      showToast("Please sign in to continue.", "error");
       navigate("/login");
     }
   };

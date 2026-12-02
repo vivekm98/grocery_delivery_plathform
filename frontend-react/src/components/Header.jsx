@@ -3,13 +3,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ShoppingBag, ShoppingCart, Package, LogOut, Home, Store } from "lucide-react";
 import { AuthContext } from "./AuthProvider";
 import { useCart } from "./CartContext";
-import { useToast } from "./ToastContext";
 import axiosInstance from "./axiosInstance";
 
 const Header = () => {
   const { isLoggedIn, setIsLoggedIn } = useContext(AuthContext);
   const { cartCount } = useCart();
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -88,9 +86,6 @@ const Header = () => {
               <Link
                 className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/cart")}`}
                 to="/cart"
-                onClick={() => {
-                  if (!isLoggedIn) showToast("Please sign in to view your cart.", "error");
-                }}
               >
                 <ShoppingCart size={16} />
                 <span>Cart</span>
@@ -103,9 +98,6 @@ const Header = () => {
               <Link
                 className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/orders")}`}
                 to="/orders"
-                onClick={() => {
-                  if (!isLoggedIn) showToast("Please sign in to view your orders.", "error");
-                }}
               >
                 <Package size={16} />
                 <span>Orders</span>

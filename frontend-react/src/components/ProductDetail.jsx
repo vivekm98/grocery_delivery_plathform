@@ -39,7 +39,6 @@ const ProductDetail = () => {
 
   const addToCart = async () => {
     if (!isLoggedIn) {
-      showToast("Please sign in to add items to your cart.", "error");
       navigate("/login");
       return;
     }
@@ -57,7 +56,6 @@ const ProductDetail = () => {
       await refreshCartCount();
       showToast(`Added ${quantity} x ${product.name} to cart!`);
     } catch {
-      showToast("Please login first.", "error");
       navigate("/login");
     }
   };

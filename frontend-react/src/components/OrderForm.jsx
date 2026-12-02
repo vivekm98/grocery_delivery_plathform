@@ -1,9 +1,40 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { MapPin, CheckCircle2, CreditCard } from "lucide-react";
+import {
+  ArrowLeft,
+  Banknote,
+  CheckCircle2,
+  CreditCard,
+  MapPin,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Truck,
+} from "lucide-react";
 import axiosInstance from "./axiosInstance";
 import { useToast } from "./ToastContext";
 import { useCart } from "./CartContext";
+
+const PAYMENT_OPTIONS = [
+  {
+    value: "Cash on Delivery",
+    label: "Cash on Delivery",
+    hint: "Pay cash at your doorstep",
+    icon: Banknote,
+  },
+  {
+    value: "UPI on Delivery",
+    label: "UPI on Delivery",
+    hint: "GPay / PhonePe / Paytm QR",
+    icon: Smartphone,
+  },
+  {
+    value: "Demo Card",
+    label: "Demo Card",
+    hint: "Simulated (no real charge)",
+    icon: CreditCard,
+  },
+];
 
 const OrderForm = () => {
   const navigate = useNavigate();
@@ -13,6 +44,7 @@ const OrderForm = () => {
 
   const items = state?.items ?? [];
   const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [form, setForm] = useState({
     name: "",
@@ -28,10 +60,41 @@ const OrderForm = () => {
     (sum, item) => sum + item.product.price * item.quantity,
     0
   );
+  const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  const validateForm = () => {
+    const errors = {};
+    const trimmedName = form.name.trim();
+    const cleanedPhone = form.phone.replace(/[\s\-()]+/g, "").trim();
+    const phoneDigits = cleanedPhone.startsWith("+") ? cleanedPhone.slice(1) : cleanedPhone;
+
+    if (trimmedName.length < 2) {
+      errors.name = "Please enter your full name (at least 2 characters).";
+    }
+    if (!/^\d{10,15}$/.test(phoneDigits)) {
+      errors.phone = "Enter a valid 10 to 15 digit phone number.";
+    }
+    if (form.address.trim().length < 5) {
+      errors.address = "Please enter a complete street address.";
+    }
+    if (form.city.trim().length < 2) {
+      errors.city = "Please enter a valid city.";
+    }
+    if (form.state.trim().length < 2) {
+      errors.state = "Please enter a valid state.";
+    }
+    if (form.country.trim().length < 2) {
+      errors.country = "Please enter a valid country.";
+    }
+    return errors;
   };
 
   const handleSubmit = async (e) => {
@@ -42,10 +105,24 @@ const OrderForm = () => {
       return;
     }
 
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      showToast("Please fix the highlighted delivery details.", "error");
+      return;
+    }
+
     setSubmitting(true);
+    setFieldErrors({});
     try {
       await axiosInstance.post("/orders/create/", {
-        ...form,
+        name: form.name.trim(),
+        phone: form.phone.replace(/[\s\-()]+/g, "").trim(),
+        address: form.address.trim(),
+        city: form.city.trim(),
+        state: form.state.trim(),
+        country: form.country.trim(),
+        payment_method: form.payment_method,
         items: items.map((item) => ({
           product: item.product.id,
           quantity: item.quantity,
@@ -56,170 +133,302 @@ const OrderForm = () => {
       showToast("Order placed successfully! 🎉");
       navigate("/orders");
     } catch (error) {
-      const msg = error.response?.data?.error || "Failed to place order. Please check your details.";
+      const data = error.response?.data || {};
+      const mapped = {};
+      for (const key of ["name", "phone", "address", "city", "state", "country", "payment_method"]) {
+        if (data[key]) {
+          mapped[key] = Array.isArray(data[key]) ? data[key][0] : String(data[key]);
+        }
+      }
+      if (Object.keys(mapped).length > 0) {
+        setFieldErrors(mapped);
+      }
+      const msg = data.error || data.detail || "Failed to place order. Please check your details.";
       showToast(msg, "error");
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="container py-5" style={{ maxWidth: "1050px" }}>
-      <h3 className="fw-bold mb-4">Checkout & Delivery Details</h3>
+  if (!items.length) {
+    return (
+      <div className="container py-5" style={{ maxWidth: "680px" }}>
+        <div className="fm-card p-5 text-center">
+          <div
+            className="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3"
+            style={{ width: 68, height: 68 }}
+          >
+            <ShoppingBag size={30} />
+          </div>
+          <h4 className="fw-bold mb-2">Your checkout basket is empty</h4>
+          <p className="text-muted small mb-4">
+            Select items from your cart before proceeding to delivery &amp; checkout.
+          </p>
+          <div className="d-flex justify-content-center gap-2 flex-wrap">
+            <button className="btn btn-fm-primary px-4" onClick={() => navigate("/cart")}>
+              Go to Cart
+            </button>
+            <button className="btn btn-fm-outline px-4" onClick={() => navigate("/dashboard")}>
+              Browse Groceries
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-      <div className="row g-4">
-        {/* SHIPPING FORM */}
+  return (
+    <div className="container py-5" style={{ maxWidth: "1100px" }}>
+      {/* TOP BAR */}
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+          <button
+            type="button"
+            className="btn btn-light border rounded-pill px-3 py-1 mb-2 d-inline-flex align-items-center gap-1 small fw-semibold"
+            onClick={() => navigate("/cart")}
+          >
+            <ArrowLeft size={15} />
+            <span>Back to Cart</span>
+          </button>
+          <h3 className="fw-bold mb-0">Checkout &amp; Delivery</h3>
+        </div>
+
+        <div className="d-flex align-items-center gap-2 flex-wrap">
+          <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+            <Truck size={14} />
+            <span>Express 15-Min Delivery</span>
+          </span>
+          <span className="badge bg-light text-dark border rounded-pill px-3 py-2">
+            FREE Delivery
+          </span>
+        </div>
+      </div>
+
+      <div className="row g-4 align-items-start">
+        {/* LEFT: SHIPPING & PAYMENT FORM */}
         <div className="col-lg-7">
-          <div className="fm-card p-4">
-            <div className="d-flex align-items-center gap-2 mb-3">
-              <MapPin size={20} className="text-success" />
-              <h5 className="fw-bold mb-0">Delivery Address</h5>
+          <div className="fm-card p-4 p-md-4">
+            <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+              <div
+                className="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center"
+                style={{ width: 36, height: 36 }}
+              >
+                <MapPin size={18} />
+              </div>
+              <div>
+                <h5 className="fw-bold mb-0">Delivery Address</h5>
+                <small className="text-muted">Where should we bring your fresh groceries?</small>
+              </div>
             </div>
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
               <div className="row g-3">
                 <div className="col-md-6">
                   <label className="form-label small fw-semibold">Full Name</label>
                   <input
                     type="text"
                     name="name"
-                    className="form-control"
-                    placeholder="John Doe"
+                    className={`form-control ${fieldErrors.name ? "is-invalid" : ""}`}
+                    placeholder="e.g. Vicky Sharma"
                     value={form.name}
                     onChange={handleChange}
                     required
                   />
+                  {fieldErrors.name && <div className="invalid-feedback">{fieldErrors.name}</div>}
                 </div>
+
                 <div className="col-md-6">
                   <label className="form-label small fw-semibold">Phone Number</label>
                   <input
                     type="tel"
                     name="phone"
-                    className="form-control"
-                    placeholder="9876543210"
+                    className={`form-control ${fieldErrors.phone ? "is-invalid" : ""}`}
+                    placeholder="e.g. 9876543210"
                     value={form.phone}
                     onChange={handleChange}
                     required
                   />
+                  {fieldErrors.phone && <div className="invalid-feedback">{fieldErrors.phone}</div>}
                 </div>
+
                 <div className="col-12">
                   <label className="form-label small fw-semibold">Street Address</label>
                   <textarea
                     name="address"
                     rows={2}
-                    className="form-control"
-                    placeholder="House No, Building, Street"
+                    className={`form-control ${fieldErrors.address ? "is-invalid" : ""}`}
+                    placeholder="House / Flat No, Building, Street, Landmark"
                     value={form.address}
                     onChange={handleChange}
                     required
                   />
+                  {fieldErrors.address && <div className="invalid-feedback">{fieldErrors.address}</div>}
                 </div>
+
                 <div className="col-md-4">
                   <label className="form-label small fw-semibold">City</label>
                   <input
                     type="text"
                     name="city"
-                    className="form-control"
+                    className={`form-control ${fieldErrors.city ? "is-invalid" : ""}`}
+                    placeholder="Mumbai"
                     value={form.city}
                     onChange={handleChange}
                     required
                   />
+                  {fieldErrors.city && <div className="invalid-feedback">{fieldErrors.city}</div>}
                 </div>
+
                 <div className="col-md-4">
                   <label className="form-label small fw-semibold">State</label>
                   <input
                     type="text"
                     name="state"
-                    className="form-control"
+                    className={`form-control ${fieldErrors.state ? "is-invalid" : ""}`}
+                    placeholder="Maharashtra"
                     value={form.state}
                     onChange={handleChange}
                     required
                   />
+                  {fieldErrors.state && <div className="invalid-feedback">{fieldErrors.state}</div>}
                 </div>
+
                 <div className="col-md-4">
                   <label className="form-label small fw-semibold">Country</label>
                   <input
                     type="text"
                     name="country"
-                    className="form-control"
+                    className={`form-control ${fieldErrors.country ? "is-invalid" : ""}`}
                     value={form.country}
                     onChange={handleChange}
                     required
                   />
+                  {fieldErrors.country && <div className="invalid-feedback">{fieldErrors.country}</div>}
                 </div>
               </div>
 
+              {/* PAYMENT METHOD */}
               <div className="mt-4 pt-3 border-top">
                 <div className="d-flex align-items-center gap-2 mb-3">
-                  <CreditCard size={18} className="text-success" />
-                  <h6 className="fw-bold mb-0">Payment Method</h6>
+                  <div
+                    className="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center"
+                    style={{ width: 32, height: 32 }}
+                  >
+                    <CreditCard size={16} />
+                  </div>
+                  <div>
+                    <h6 className="fw-bold mb-0">Payment Method</h6>
+                    <small className="text-muted">No online gateway charge — pay on delivery or demo</small>
+                  </div>
                 </div>
+
                 <div className="row g-2">
-                  {[
-                    { value: "Cash on Delivery", label: "Cash on Delivery", hint: "Pay at doorstep" },
-                    { value: "UPI on Delivery", label: "UPI on Delivery", hint: "GPay / PhonePe / Paytm" },
-                    { value: "Demo Card", label: "Demo Card", hint: "Simulated (no charge)" },
-                  ].map((option) => {
+                  {PAYMENT_OPTIONS.map((option) => {
+                    const Icon = option.icon;
                     const active = form.payment_method === option.value;
                     return (
                       <div key={option.value} className="col-md-4">
                         <label
-                          className={`d-block p-3 rounded-3 border h-100 ${
-                            active ? "border-success bg-success bg-opacity-10" : "bg-light"
+                          className={`d-flex flex-column justify-content-between p-3 rounded-3 border h-100 ${
+                            active
+                              ? "border-success bg-success bg-opacity-10 shadow-sm"
+                              : "bg-light"
                           }`}
                           style={{ cursor: "pointer" }}
                         >
-                          <input
-                            type="radio"
-                            name="payment_method"
-                            value={option.value}
-                            checked={active}
-                            onChange={handleChange}
-                            className="form-check-input me-2"
-                          />
-                          <span className="fw-semibold small d-block">{option.label}</span>
-                          <span className="text-muted" style={{ fontSize: "0.75rem" }}>
-                            {option.hint}
-                          </span>
+                          <div className="d-flex justify-content-between align-items-center mb-2">
+                            <Icon size={18} className={active ? "text-success" : "text-muted"} />
+                            <input
+                              type="radio"
+                              name="payment_method"
+                              value={option.value}
+                              checked={active}
+                              onChange={handleChange}
+                              className="form-check-input mt-0"
+                            />
+                          </div>
+                          <div>
+                            <span className="fw-bold small d-block">{option.label}</span>
+                            <span className="text-muted" style={{ fontSize: "0.75rem" }}>
+                              {option.hint}
+                            </span>
+                          </div>
                         </label>
                       </div>
                     );
                   })}
                 </div>
+                {fieldErrors.payment_method && (
+                  <small className="text-danger d-block mt-1">{fieldErrors.payment_method}</small>
+                )}
               </div>
 
               <button
                 type="submit"
-                className="btn btn-fm-primary w-100 py-2 mt-4 d-flex align-items-center justify-content-center gap-2"
+                className="btn btn-fm-primary w-100 py-3 mt-4 fw-bold d-flex align-items-center justify-content-center gap-2"
                 disabled={submitting}
               >
                 <CheckCircle2 size={18} />
-                <span>{submitting ? "Placing Order..." : `Confirm Order — ₹${totalPrice.toFixed(2)}`}</span>
+                <span>
+                  {submitting
+                    ? "Placing Order..."
+                    : `Confirm Order — ₹${totalPrice.toFixed(2)}`}
+                </span>
               </button>
             </form>
           </div>
         </div>
 
-        {/* ORDER SUMMARY */}
+        {/* RIGHT: STICKY ORDER SUMMARY */}
         <div className="col-lg-5">
-          <div className="fm-card p-4">
-            <h5 className="fw-bold mb-3">Items in Your Order ({items.length})</h5>
-            <div className="d-flex flex-column gap-2 mb-3">
+          <div className="fm-card p-4 position-sticky" style={{ top: "90px" }}>
+            <div className="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+              <h5 className="fw-bold mb-0">Order Summary</h5>
+              <span className="badge bg-light text-dark border rounded-pill px-3 py-1">
+                {totalQuantity} {totalQuantity === 1 ? "item" : "items"}
+              </span>
+            </div>
+
+            <div className="d-flex flex-column gap-3 mb-3" style={{ maxHeight: "320px", overflowY: "auto" }}>
               {items.map((item) => (
-                <div key={item.id} className="d-flex justify-content-between align-items-center small">
-                  <span>
-                    {item.product.name} <span className="text-muted">x {item.quantity}</span>
-                  </span>
-                  <span className="fw-semibold">
+                <div key={item.id} className="d-flex align-items-center gap-3">
+                  <img
+                    src={item.product.image}
+                    alt={item.product.name}
+                    className="rounded-3 bg-light p-1 flex-shrink-0"
+                    style={{ width: 52, height: 52, objectFit: "contain" }}
+                  />
+                  <div className="flex-grow-1 min-w-0">
+                    <div className="fw-semibold small text-truncate">{item.product.name}</div>
+                    <div className="text-muted" style={{ fontSize: "0.78rem" }}>
+                      Qty: {item.quantity} × ₹{item.product.price}
+                    </div>
+                  </div>
+                  <div className="fw-bold small text-dark flex-shrink-0">
                     ₹{(item.product.price * item.quantity).toFixed(2)}
-                  </span>
+                  </div>
                 </div>
               ))}
             </div>
-            <hr />
-            <div className="d-flex justify-content-between align-items-center">
-              <span className="fw-bold">Grand Total</span>
-              <span className="fw-bold fs-4 text-success">₹{totalPrice.toFixed(2)}</span>
+
+            <div className="border-top pt-3 d-flex flex-column gap-2 small">
+              <div className="d-flex justify-content-between text-muted">
+                <span>Subtotal</span>
+                <span>₹{totalPrice.toFixed(2)}</span>
+              </div>
+              <div className="d-flex justify-content-between text-muted">
+                <span>Express Delivery</span>
+                <span className="text-success fw-semibold">FREE</span>
+              </div>
+              <div className="d-flex justify-content-between align-items-center border-top pt-3 mt-1">
+                <span className="fw-bold fs-6">Grand Total</span>
+                <span className="fw-bold fs-4 text-success">₹{totalPrice.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="mt-3 p-3 rounded-3 bg-light d-flex align-items-center gap-2 small text-muted">
+              <ShieldCheck size={18} className="text-success flex-shrink-0" />
+              <span>Freshness guaranteed. Easy cancellation while order is Pending.</span>
             </div>
           </div>
         </div>

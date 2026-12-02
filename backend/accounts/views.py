@@ -274,36 +274,3 @@ class ResetPasswordWithOTPView(APIView):
             {"message": "Password reset successfully. You can now log in."},
             status=status.HTTP_200_OK,
         )
-
-
-class DemoLoginView(APIView):
-    """One-click demo shopper login for portfolio/recruiter evaluation."""
-
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        user, created = User.objects.get_or_create(
-            username="demo_shopper",
-            defaults={
-                "email": "demo@grocify.in",
-                "first_name": "Demo",
-                "last_name": "Shopper",
-            },
-        )
-        if created:
-            user.set_unusable_password()
-            user.save()
-
-        refresh = RefreshToken.for_user(user)
-        return Response(
-            {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-                "user": {
-                    "id": user.id,
-                    "username": user.username,
-                    "email": user.email,
-                },
-            },
-            status=status.HTTP_200_OK,
-        )

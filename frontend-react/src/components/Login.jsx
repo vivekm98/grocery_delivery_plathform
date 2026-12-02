@@ -24,36 +24,30 @@ const Login = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
     setSuccessMsg("");
 
+    if (!username.trim()) {
+      setError("Please enter your username or email.");
+      return;
+    }
+    if (!password) {
+      setError("Please enter your password.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      const response = await axiosInstance.post("/token/", { username, password });
+      const response = await axiosInstance.post("/token/", {
+        username: username.trim(),
+        password,
+      });
       localStorage.setItem("accessToken", response.data.access);
       localStorage.setItem("refreshToken", response.data.refresh);
       setIsLoggedIn(true);
       navigate("/dashboard");
     } catch {
       setError("Invalid username/email or password");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setLoading(true);
-    setError("");
-    setSuccessMsg("");
-
-    try {
-      const response = await axiosInstance.post("/demo-login/");
-      localStorage.setItem("accessToken", response.data.access);
-      localStorage.setItem("refreshToken", response.data.refresh);
-      setIsLoggedIn(true);
-      navigate("/dashboard");
-    } catch {
-      setError("Demo login failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -211,21 +205,6 @@ const Login = () => {
                     ) : (
                       "Sign In"
                     )}
-                  </button>
-
-                  <div className="d-flex align-items-center my-3">
-                    <hr className="flex-grow-1 text-muted" />
-                    <span className="px-2 small text-muted">or</span>
-                    <hr className="flex-grow-1 text-muted" />
-                  </div>
-
-                  <button
-                    type="button"
-                    className="btn btn-outline-success w-100 py-2 fw-semibold"
-                    disabled={loading}
-                    onClick={handleDemoLogin}
-                  >
-                    Try Demo Account (No Signup Required)
                   </button>
                 </form>
               ) : (

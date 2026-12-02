@@ -18,17 +18,30 @@ const Register = () => {
 		e.preventDefault();
 		Seterror({});
 
-		if (!username.trim() || password.length < 8) {
-			Seterror({
-				username: !username.trim() ? "Username is required." : "",
-				password: password.length < 8 ? "Password must be at least 8 characters." : "",
-			});
+		const trimmedUsername = username.trim();
+		const nextErrors = {};
+		if (!trimmedUsername) {
+			nextErrors.username = "Username is required.";
+		} else if (trimmedUsername.length < 3) {
+			nextErrors.username = "Username must be at least 3 characters.";
+		} else if (!/^[a-zA-Z0-9_.-]+$/.test(trimmedUsername)) {
+			nextErrors.username = "Use only letters, numbers, underscores, dots, or hyphens.";
+		}
+
+		if (!password) {
+			nextErrors.password = "Password is required.";
+		} else if (password.length < 8) {
+			nextErrors.password = "Password must be at least 8 characters.";
+		}
+
+		if (Object.keys(nextErrors).length > 0) {
+			Seterror(nextErrors);
 			return;
 		}
 
 		Setloading(true);
 		const userData = {
-			username: username.trim(),
+			username: trimmedUsername,
 			password,
 		};
 

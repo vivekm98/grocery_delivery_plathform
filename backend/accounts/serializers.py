@@ -1,3 +1,4 @@
+import re
 import secrets
 from django.contrib.auth.models import User
 from rest_framework import serializers
@@ -40,8 +41,15 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_username(self, value):
         cleaned = (value or "").strip()
-        if cleaned and User.objects.filter(username__iexact=cleaned).exists():
-            raise serializers.ValidationError("A user with this username already exists.")
+        if cleaned:
+            if len(cleaned) < 3:
+                raise serializers.ValidationError("Username must be at least 3 characters.")
+            if not re.match(r"^[a-zA-Z0-9_.-]+$", cleaned):
+                raise serializers.ValidationError(
+                    "Username may only contain letters, numbers, underscores, dots, or hyphens."
+                )
+            if User.objects.filter(username__iexact=cleaned).exists():
+                raise serializers.ValidationError("A user with this username already exists.")
         return cleaned
 
     def validate_email(self, value):

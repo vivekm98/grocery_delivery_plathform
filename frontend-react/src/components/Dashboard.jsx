@@ -36,12 +36,22 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [productsLoading, setProductsLoading] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [activePosterIdx, setActivePosterIdx] = useState(0);
 
   const navigate = useNavigate();
   const productsSectionRef = useRef(null);
   const { showToast } = useToast();
   const { isLoggedIn } = useContext(AuthContext);
   const { refreshCartCount } = useCart();
+
+  // Auto-advance hero poster carousel when multiple posters exist
+  useEffect(() => {
+    if (posters.length <= 1) return;
+    const interval = setInterval(() => {
+      setActivePosterIdx((prev) => (prev + 1) % posters.length);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [posters.length]);
 
   // Sync search state if URL ?search= changes (e.g. from Header search bar)
   useEffect(() => {
@@ -259,34 +269,99 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              {/* HERO RIGHT BANNER / BASKET */}
+              {/* HERO RIGHT POSTER CAROUSEL */}
               <div className="col-lg-6 text-center position-relative">
                 <div
                   className="rounded-circle text-white fw-bold d-inline-flex flex-column align-items-center justify-content-center shadow position-absolute"
                   style={{
-                    width: 88,
-                    height: 88,
+                    width: 80,
+                    height: 80,
                     background: "#166534",
-                    top: "6%",
-                    left: "8%",
-                    zIndex: 2,
+                    top: "-12px",
+                    right: "8px",
+                    zIndex: 3,
                   }}
                 >
-                  <span style={{ fontSize: "0.68rem" }}>UP TO</span>
+                  <span style={{ fontSize: "0.65rem" }}>UP TO</span>
                   <span className="fs-4" style={{ lineHeight: 1 }}>30%</span>
-                  <span style={{ fontSize: "0.68rem" }}>OFF</span>
+                  <span style={{ fontSize: "0.65rem" }}>OFF</span>
                 </div>
 
-                <div className="fm-card p-3 bg-white shadow-sm overflow-hidden" style={{ borderRadius: "24px" }}>
-                  <img
-                    src={
-                      posters[0]?.image ||
-                      "https://cdn-icons-png.flaticon.com/512/3081/3081559.png"
-                    }
-                    alt="Fresh Farm Groceries"
-                    className="img-fluid w-100 rounded-4"
-                    style={{ maxHeight: "330px", objectFit: "cover" }}
-                  />
+                <div className="fm-card p-3 bg-white shadow-sm overflow-hidden position-relative" style={{ borderRadius: "24px" }}>
+                  <div className="overflow-hidden rounded-4">
+                    {posters.length > 0 ? (
+                      <div
+                        className="d-flex"
+                        style={{
+                          transform: `translateX(-${activePosterIdx * 100}%)`,
+                          transition: "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
+                        }}
+                      >
+                        {posters.map((p, idx) => (
+                          <div key={p.id || idx} className="w-100 flex-shrink-0">
+                            <img
+                              src={p.image}
+                              alt={`Grocify Banner ${idx + 1}`}
+                              className="img-fluid w-100 rounded-4"
+                              style={{ aspectRatio: "16 / 9", objectFit: "cover" }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <img
+                        src="https://cdn-icons-png.flaticon.com/512/3081/3081559.png"
+                        alt="Fresh Farm Groceries"
+                        className="img-fluid w-100 rounded-4"
+                        style={{ aspectRatio: "16 / 9", objectFit: "contain" }}
+                      />
+                    )}
+                  </div>
+
+                  {posters.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous banner"
+                        className="btn btn-light btn-sm rounded-circle shadow position-absolute top-50 start-0 translate-middle-y ms-4 p-2"
+                        style={{ opacity: 0.9 }}
+                        onClick={() =>
+                          setActivePosterIdx((prev) => (prev - 1 + posters.length) % posters.length)
+                        }
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next banner"
+                        className="btn btn-light btn-sm rounded-circle shadow position-absolute top-50 end-0 translate-middle-y me-4 p-2"
+                        style={{ opacity: 0.9 }}
+                        onClick={() =>
+                          setActivePosterIdx((prev) => (prev + 1) % posters.length)
+                        }
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+
+                      <div className="d-flex justify-content-center gap-2 mt-2">
+                        {posters.map((p, idx) => (
+                          <button
+                            key={p.id || idx}
+                            type="button"
+                            aria-label={`Slide ${idx + 1}`}
+                            onClick={() => setActivePosterIdx(idx)}
+                            className="border-0 rounded-pill p-0"
+                            style={{
+                              width: idx === activePosterIdx ? "22px" : "8px",
+                              height: "8px",
+                              background: idx === activePosterIdx ? "#166534" : "#cbd5e1",
+                              transition: "all 0.25s ease",
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

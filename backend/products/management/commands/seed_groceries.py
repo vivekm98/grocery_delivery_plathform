@@ -81,6 +81,23 @@ THEMEALDB_GROCERIES = [
     ("Cumin", "Pantry & Essentials", "pack", 85.0, "Earthy, fragrant whole jeera / cumin seeds."),
     ("Coriander", "Organic Vegetables", "pack", 25.0, "Fresh aromatic green coriander / cilantro bunch."),
     ("Mint", "Organic Vegetables", "pack", 25.0, "Cooling farm-fresh pudina / mint leaves."),
+    ("Tea", "Beverages", "pack", 145.0, "Rich Assam CTC tea leaves for aromatic masala chai."),
+    ("Sugar", "Pantry & Essentials", "kg", 52.0, "Fine-grain pure white cane sugar for tea and desserts."),
+    ("Cardamom", "Pantry & Essentials", "pack", 160.0, "Fragrant green elaichi / cardamom pods for chai and biryani."),
+    ("Cloves", "Pantry & Essentials", "pack", 115.0, "Whole aromatic laung / cloves for curries and masala chai."),
+    ("Garam Masala", "Pantry & Essentials", "pack", 95.0, "Authentic roasted Indian spice blend for rich curries."),
+    ("Chili Powder", "Pantry & Essentials", "pack", 85.0, "Vibrant Kashmiri-style red chili powder for curries and tandoori."),
+    ("Coriander Seeds", "Pantry & Essentials", "pack", 75.0, "Whole aromatic dhaniya / coriander seeds for tempering and grinding."),
+    ("Ghee", "Dairy & Eggs", "litre", 620.0, "Pure traditional A2 cow desi ghee for biryani, dal, and rotis."),
+    ("Bay Leaf", "Pantry & Essentials", "pack", 45.0, "Fragrant dried tej patta / bay leaves for biryani and pulao."),
+    ("Saffron", "Pantry & Essentials", "pack", 350.0, "Pure Kashmiri kesar / saffron strands for biryani and sweets."),
+    ("Tomato Puree", "Pantry & Essentials", "pack", 65.0, "Thick, smooth ripe tomato puree for butter paneer and pasta."),
+    ("Penne Rigate", "Pantry & Essentials", "pack", 110.0, "Authentic durum wheat penne pasta for creamy and arrabbiata sauces."),
+    ("Noodles", "Pantry & Essentials", "pack", 85.0, "Quick-cooking hakka noodles for stir-fries and chowmein."),
+    ("Soy Sauce", "Pantry & Essentials", "pack", 95.0, "Naturally brewed dark soy sauce for Asian stir-fries and fried rice."),
+    ("Bread", "Bakery & Snacks", "pack", 48.0, "Soft, freshly baked sandwich bread loaf."),
+    ("Coconut Milk", "Pantry & Essentials", "pack", 125.0, "Creamy rich coconut milk for South Indian, Thai, and coastal curries."),
+    ("Vinegar", "Pantry & Essentials", "litre", 70.0, "Clear culinary vinegar for noodles, pickles, and marinades."),
 ]
 
 CATEGORY_META = {

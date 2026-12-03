@@ -209,99 +209,103 @@ const Cart = () => {
                           isSelected ? "border-success border-opacity-50" : "opacity-75"
                         }`}
                       >
-                        <div className="d-flex align-items-center gap-3 flex-wrap flex-md-nowrap">
-                          <input
-                            type="checkbox"
-                            className="form-check-input mt-0 flex-shrink-0"
-                            checked={isSelected}
-                            onChange={() => toggleSelect(item)}
-                            aria-label={`Select ${item.product.name}`}
-                          />
-
-                          <div
-                            className="rounded-3 bg-light p-2 flex-shrink-0 d-flex align-items-center justify-content-center"
-                            style={{ width: 78, height: 78, cursor: "pointer" }}
-                            onClick={() => navigate(`/product/${item.product.id}`)}
-                          >
-                            <img
-                              src={item.product.image}
-                              alt={item.product.name}
-                              className="h-100 w-100"
-                              style={{ objectFit: "contain" }}
+                        <div className="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-3">
+                          <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                            <input
+                              type="checkbox"
+                              className="form-check-input mt-0 flex-shrink-0"
+                              checked={isSelected}
+                              onChange={() => toggleSelect(item)}
+                              aria-label={`Select ${item.product.name}`}
                             />
-                          </div>
 
-                          <div className="flex-grow-1 min-w-0">
-                            {item.product.category_name && (
-                              <span
-                                className="badge bg-success bg-opacity-10 text-success rounded-pill mb-1"
-                                style={{ fontSize: "0.7rem" }}
-                              >
-                                {item.product.category_name}
-                              </span>
-                            )}
-                            <h6
-                              className="fw-bold mb-1 text-truncate"
-                              style={{ cursor: "pointer" }}
+                            <div
+                              className="rounded-3 bg-light p-2 flex-shrink-0 d-flex align-items-center justify-content-center"
+                              style={{ width: 72, height: 72, cursor: "pointer" }}
                               onClick={() => navigate(`/product/${item.product.id}`)}
                             >
-                              {item.product.name}
-                            </h6>
-                            <div className="text-muted small">
-                              ₹{Number(item.product.price).toFixed(2)} / {unitLabel}
+                              <img
+                                src={item.product.image}
+                                alt={item.product.name}
+                                className="h-100 w-100"
+                                style={{ objectFit: "contain" }}
+                              />
                             </div>
-                            {exceedsStock && (
-                              <div className="mt-1">
-                                <span className="badge bg-danger bg-opacity-10 text-danger rounded-pill">
-                                  {outOfStock
-                                    ? "Out of stock"
-                                    : `Only ${item.product.stock} ${unitLabel} left in stock`}
+
+                            <div className="flex-grow-1 min-w-0">
+                              {item.product.category_name && (
+                                <span
+                                  className="badge bg-success bg-opacity-10 text-success rounded-pill mb-1"
+                                  style={{ fontSize: "0.7rem" }}
+                                >
+                                  {item.product.category_name}
                                 </span>
+                              )}
+                              <h6
+                                className="fw-bold mb-1 text-truncate"
+                                style={{ cursor: "pointer" }}
+                                onClick={() => navigate(`/product/${item.product.id}`)}
+                              >
+                                {item.product.name}
+                              </h6>
+                              <div className="text-muted small">
+                                ₹{Number(item.product.price).toFixed(2)} / {unitLabel}
                               </div>
-                            )}
-                          </div>
-
-                          {/* QUANTITY STEPPER */}
-                          <div className="d-inline-flex align-items-center border rounded-pill px-2 py-1 bg-light">
-                            <button
-                              type="button"
-                              className="btn btn-sm p-1"
-                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                              disabled={item.quantity <= 1}
-                              aria-label="Decrease quantity"
-                            >
-                              <Minus size={14} />
-                            </button>
-                            <span className="px-2 fw-bold small text-nowrap">
-                              {item.quantity}{" "}
-                              <span className="text-muted fw-normal">{unitLabel}</span>
-                            </span>
-                            <button
-                              type="button"
-                              className="btn btn-sm p-1"
-                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              aria-label="Increase quantity"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-
-                          {/* LINE TOTAL */}
-                          <div className="text-end ms-auto ms-md-0" style={{ minWidth: "84px" }}>
-                            <div className="fw-bold fs-6 text-success">
-                              ₹{(Number(item.product.price) * item.quantity).toFixed(2)}
+                              {exceedsStock && (
+                                <div className="mt-1">
+                                  <span className="badge bg-danger bg-opacity-10 text-danger rounded-pill">
+                                    {outOfStock
+                                      ? "Out of stock"
+                                      : `Only ${item.product.stock} ${unitLabel} left in stock`}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            className="btn btn-light border text-danger rounded-circle p-2 flex-shrink-0"
-                            title="Remove item"
-                            aria-label={`Remove ${item.product.name}`}
-                            onClick={() => removeFromCart(item.id, item.product.name)}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <div className="d-flex align-items-center justify-content-between justify-content-md-end gap-3 pt-2 pt-md-0 border-top border-md-0">
+                            {/* QUANTITY STEPPER */}
+                            <div className="d-inline-flex align-items-center border rounded-pill px-2 py-1 bg-light">
+                              <button
+                                type="button"
+                                className="btn btn-sm p-1"
+                                onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                disabled={item.quantity <= 1}
+                                aria-label="Decrease quantity"
+                              >
+                                <Minus size={14} />
+                              </button>
+                              <span className="px-2 fw-bold small text-nowrap">
+                                {item.quantity}{" "}
+                                <span className="text-muted fw-normal">{unitLabel}</span>
+                              </span>
+                              <button
+                                type="button"
+                                className="btn btn-sm p-1"
+                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                aria-label="Increase quantity"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+
+                            {/* LINE TOTAL */}
+                            <div className="text-end" style={{ minWidth: "78px" }}>
+                              <div className="fw-bold fs-6 text-success">
+                                ₹{(Number(item.product.price) * item.quantity).toFixed(2)}
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              className="btn btn-light border text-danger rounded-circle p-2 flex-shrink-0"
+                              title="Remove item"
+                              aria-label={`Remove ${item.product.name}`}
+                              onClick={() => removeFromCart(item.id, item.product.name)}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );

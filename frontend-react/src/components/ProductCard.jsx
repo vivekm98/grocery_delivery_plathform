@@ -16,9 +16,8 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
     >
       {/* IMAGE STAGE */}
       <div
-        className="position-relative p-3 text-center overflow-hidden"
+        className="fm-product-stage position-relative p-2 p-sm-3 text-center overflow-hidden"
         style={{
-          height: "190px",
           background: "linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)",
         }}
       >
@@ -75,7 +74,7 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
       </div>
 
       {/* CARD BODY */}
-      <div className="p-3 d-flex flex-column flex-grow-1">
+      <div className="p-2 p-sm-3 d-flex flex-column flex-grow-1">
         <div className="d-flex justify-content-between align-items-center gap-1 mb-1">
           {product.category_name && (
             <span
@@ -98,33 +97,33 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
         <h6 className="fw-bold mb-1 text-truncate text-dark">{product.name}</h6>
         {product.description && (
           <p
-            className="text-muted mb-2 text-truncate"
+            className="text-muted mb-2 text-truncate d-none d-sm-block"
             style={{ fontSize: "0.76rem" }}
           >
             {product.description}
           </p>
         )}
 
-        <div className="mt-auto d-flex justify-content-between align-items-end pt-2 border-top">
+        <div className="mt-auto d-flex flex-wrap justify-content-between align-items-end gap-2 pt-2 border-top">
           <div>
             <div className="d-flex align-items-baseline gap-1">
-              <span className="fw-bold fs-5 text-success">₹{product.price}</span>
-              <span className="text-muted text-decoration-line-through" style={{ fontSize: "0.74rem" }}>
+              <span className="fw-bold fs-6 fs-sm-5 text-success">₹{product.price}</span>
+              <span className="text-muted text-decoration-line-through" style={{ fontSize: "0.72rem" }}>
                 ₹{mrp}
               </span>
             </div>
-            <span className="text-muted" style={{ fontSize: "0.75rem" }}>
+            <span className="text-muted d-block" style={{ fontSize: "0.72rem" }}>
               per {product.unit_name}
             </span>
           </div>
 
           <button
             type="button"
-            className="btn btn-fm-primary btn-sm px-3 py-2 d-flex align-items-center gap-1"
+            className="btn btn-fm-primary btn-sm px-2 px-sm-3 py-1 py-sm-2 d-flex align-items-center gap-1"
             disabled={product.stock === 0}
             onClick={(e) => onAddToCart(e, product.id, product.name)}
           >
-            <Plus size={15} />
+            <Plus size={14} />
             <span>{product.stock === 0 ? "Out" : "Add"}</span>
           </button>
         </div>

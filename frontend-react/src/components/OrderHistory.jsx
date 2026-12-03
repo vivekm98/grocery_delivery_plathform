@@ -383,9 +383,9 @@ const OrderHistory = () => {
 
                       {/* ORDER FOOTER */}
                       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 border-top">
-                        <div className="d-flex flex-wrap align-items-center gap-2 small text-muted">
-                          <span className="badge bg-light text-dark border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-normal">
-                            <MapPin size={13} className="text-success flex-shrink-0" />
+                        <div className="d-flex flex-wrap align-items-center gap-2 small text-muted w-100 w-md-auto">
+                          <span className="d-inline-flex align-items-start gap-1 bg-light text-dark border rounded-3 px-3 py-2 fw-normal text-break">
+                            <MapPin size={13} className="text-success flex-shrink-0 mt-1" />
                             <span>
                               {order.name ? `${order.name} — ` : ""}
                               {order.address}, {order.city}

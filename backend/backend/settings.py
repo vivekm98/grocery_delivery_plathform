@@ -192,6 +192,7 @@ REST_FRAMEWORK = {
         'register': os.getenv('THROTTLE_REGISTER', '5/min'),
         'otp': os.getenv('THROTTLE_OTP', '5/min'),
         'login': os.getenv('THROTTLE_LOGIN', '10/min'),
+        'assistant': os.getenv('THROTTLE_ASSISTANT', '20/min'),
     },
 }
 
@@ -275,3 +276,5 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
     SECURE_REFERRER_POLICY = 'same-origin'
+
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()

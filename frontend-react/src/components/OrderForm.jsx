@@ -168,7 +168,8 @@ const OrderForm = () => {
 
   if (!items.length) {
     return (
-      <div className="container py-5" style={{ maxWidth: "680px" }}>
+      <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 70px)" }}>
+        <div className="container" style={{ maxWidth: "680px" }}>
         <div className="fm-card p-5 text-center">
           <div
             className="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3"
@@ -190,11 +191,13 @@ const OrderForm = () => {
           </div>
         </div>
       </div>
+      </section>
     );
   }
 
   return (
-    <div className="container py-5" style={{ maxWidth: "1100px" }}>
+    <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 70px)" }}>
+      <div className="container" style={{ maxWidth: "1100px" }}>
       {/* TOP BAR */}
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
@@ -449,7 +452,8 @@ const OrderForm = () => {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </section>
   );
 };
 

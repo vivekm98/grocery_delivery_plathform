@@ -60,8 +60,12 @@ const CategoryProducts = () => {
       });
       await refreshCartCount();
       showToast(`${productName} added to cart!`);
-    } catch {
-      navigate("/login");
+    } catch (err) {
+      if (err.response?.status === 401) {
+        navigate("/login");
+      } else {
+        showToast(err.response?.data?.error || "Could not add item to cart.", "error");
+      }
     }
   };
 

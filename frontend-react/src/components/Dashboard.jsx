@@ -1,30 +1,54 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import axiosInstance from "./axiosInstance";
-import { useNavigate } from "react-router-dom";
-import { Search, Plus, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  ArrowRight,
+  BadgePercent,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Leaf,
+  Lock,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Star,
+  Truck,
+} from "lucide-react";
 import Footer from "./Footer";
 import { useToast } from "./ToastContext";
 import { AuthContext } from "./AuthProvider";
 import { useCart } from "./CartContext";
 
 const Dashboard = () => {
+  const [searchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [posters, setPosters] = useState([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
+  const [sortBy, setSortBy] = useState("");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [hasPrev, setHasPrev] = useState(false);
   const [loading, setLoading] = useState(true);
   const [productsLoading, setProductsLoading] = useState(false);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
 
   const navigate = useNavigate();
   const productsSectionRef = useRef(null);
   const { showToast } = useToast();
   const { isLoggedIn } = useContext(AuthContext);
   const { refreshCartCount } = useCart();
+
+  // Sync search state if URL ?search= changes (e.g. from Header search bar)
+  useEffect(() => {
+    const q = searchParams.get("search") || "";
+    setSearch(q);
+    setPage(1);
+  }, [searchParams]);
 
   // Fetch categories and posters once
   useEffect(() => {
@@ -33,8 +57,8 @@ const Dashboard = () => {
       axiosInstance.get("/posters/"),
     ])
       .then(([catRes, posterRes]) => {
-        setCategories(catRes.data || []);
-        setPosters(posterRes.data || []);
+        setCategories(Array.isArray(catRes.data) ? catRes.data : []);
+        setPosters(Array.isArray(posterRes.data) ? posterRes.data : []);
       })
       .catch(() => {
         showToast("Failed to load categories.", "error");
@@ -44,7 +68,7 @@ const Dashboard = () => {
       });
   }, [showToast]);
 
-  // Fetch paginated products whenever page, category, or search changes
+  // Fetch paginated products whenever page, category, search, or sort changes
   useEffect(() => {
     const timer = setTimeout(() => {
       setProductsLoading(true);
@@ -54,6 +78,9 @@ const Dashboard = () => {
       }
       if (search.trim()) {
         params.append("search", search.trim());
+      }
+      if (sortBy) {
+        params.append("ordering", sortBy);
       }
 
       axiosInstance
@@ -85,7 +112,7 @@ const Dashboard = () => {
     }, 200);
 
     return () => clearTimeout(timer);
-  }, [page, selectedCategoryId, search, showToast]);
+  }, [page, selectedCategoryId, search, sortBy, showToast]);
 
   const filteredCategories = categories.filter((cat) =>
     cat.name.toLowerCase().includes(search.toLowerCase())
@@ -96,16 +123,9 @@ const Dashboard = () => {
     setPage(1);
   };
 
-  const handleSearchChange = (value) => {
-    setSearch(value);
-    setPage(1);
-  };
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (filteredCategories.length > 0 && products.length === 0) {
-      navigate(`/category/${filteredCategories[0].id}`);
-    }
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleAddToCart = async (e, productId, productName) => {
@@ -122,12 +142,31 @@ const Dashboard = () => {
       });
       await refreshCartCount();
       showToast(`${productName} added to cart!`);
-    } catch {
-      navigate("/login");
+    } catch (err) {
+      if (err.response?.status === 401) {
+        navigate("/login");
+      } else {
+        showToast(err.response?.data?.error || "Could not add item to cart.", "error");
+      }
     }
   };
 
+  const handleNewsletter = (e) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim() || !newsletterEmail.includes("@")) {
+      showToast("Please enter a valid email address.", "error");
+      return;
+    }
+    showToast("Subscribed to Grocify exclusive deals!");
+    setNewsletterEmail("");
+  };
+
+  const scrollToCatalog = () => {
+    productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const totalPages = Math.max(1, Math.ceil(totalCount / 8));
+  const isFiltering = Boolean(search.trim()) || selectedCategoryId !== "all";
 
   if (loading) {
     return (
@@ -140,71 +179,126 @@ const Dashboard = () => {
 
   return (
     <>
-      <div className="container py-4">
-        {/* TOP SEARCH + WELCOME BAR */}
-        <div className="row align-items-center g-3 mb-4">
-          <div className="col-lg-6">
-            <div className="fm-pill-badge mb-2">
-              <Sparkles size={14} />
-              <span>Grocify Storefront</span>
-            </div>
-            <h2 className="fw-bold mb-0">What are you craving today?</h2>
-          </div>
+      {/* 1. FRESHMART-STYLE HERO SECTION (hidden while actively searching so results stay front-and-center) */}
+      {!isFiltering && (
+        <section className="fm-hero py-5">
+          <div className="container py-lg-2">
+            <div className="row align-items-center g-4">
+              <div className="col-lg-6">
+                <div className="text-uppercase fw-bold small mb-2" style={{ color: "#166534", letterSpacing: "1px" }}>
+                  FRESHNESS YOU CAN TRUST
+                </div>
+                <h1 className="display-4 fw-bold mb-3" style={{ letterSpacing: "-1.5px", lineHeight: 1.08 }}>
+                  Fresh Groceries,
+                  <span className="d-block" style={{ color: "#166534" }}>
+                    Better Living
+                  </span>
+                </h1>
+                <p className="lead text-muted mb-4" style={{ fontSize: "1.06rem", maxWidth: "490px" }}>
+                  Get the freshest fruits, organic vegetables, dairy, and daily essentials delivered straight to your doorstep.
+                </p>
 
-          <div className="col-lg-6">
-            <form onSubmit={handleSearchSubmit} className="fm-search-wrap d-flex align-items-center gap-2">
-              <Search size={18} className="text-muted flex-shrink-0" />
-              <input
-                type="text"
-                placeholder="Search categories or fresh products..."
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
-              />
-              <button type="submit" className="btn btn-fm-primary rounded-pill px-4 py-2">
-                Search
-              </button>
-            </form>
-          </div>
-        </div>
+                <div className="d-flex flex-wrap gap-3 mb-4">
+                  <button
+                    type="button"
+                    onClick={scrollToCatalog}
+                    className="btn text-white btn-lg d-inline-flex align-items-center gap-2 px-4 fw-semibold"
+                    style={{ background: "#14532d", borderRadius: "10px", fontSize: "0.95rem" }}
+                  >
+                    <span>SHOP NOW</span>
+                    <ArrowRight size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={scrollToCatalog}
+                    className="btn btn-outline-dark btn-lg px-4 fw-semibold"
+                    style={{ borderRadius: "10px", fontSize: "0.95rem" }}
+                  >
+                    EXPLORE DEALS
+                  </button>
+                </div>
 
-        {/* HERO POSTER CAROUSEL */}
-        {posters.length > 0 && (
-          <div
-            id="heroCarousel"
-            className="carousel slide mb-5 rounded-4 overflow-hidden shadow-sm"
-            data-bs-ride="carousel"
-            data-bs-interval="3500"
-          >
-            <div className="carousel-indicators">
-              {posters.map((_, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  data-bs-target="#heroCarousel"
-                  data-bs-slide-to={index}
-                  className={index === 0 ? "active" : ""}
-                />
-              ))}
-            </div>
-            <div className="carousel-inner">
-              {posters.map((poster, index) => (
-                <div key={poster.id} className={`carousel-item ${index === 0 ? "active" : ""}`}>
+                {/* 4 TRUST BADGES */}
+                <div className="row g-3 pt-2">
+                  <div className="col-6 col-sm-3">
+                    <div className="d-flex align-items-center gap-2">
+                      <Leaf size={20} className="text-success flex-shrink-0" />
+                      <div>
+                        <div className="fw-bold" style={{ fontSize: "0.8rem" }}>Farm Fresh</div>
+                        <div className="text-muted" style={{ fontSize: "0.7rem" }}>Quality Produce</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="col-6 col-sm-3">
+                    <div className="d-flex align-items-center gap-2">
+                      <Truck size={20} className="text-success flex-shrink-0" />
+                      <div>
+                        <div className="fw-bold" style={{ fontSize: "0.8rem" }}>Free Delivery</div>
+                        <div className="text-muted" style={{ fontSize: "0.7rem" }}>On all orders</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="col-6 col-sm-3">
+                    <div className="d-flex align-items-center gap-2">
+                      <ShieldCheck size={20} className="text-success flex-shrink-0" />
+                      <div>
+                        <div className="fw-bold" style={{ fontSize: "0.8rem" }}>Secure Order</div>
+                        <div className="text-muted" style={{ fontSize: "0.7rem" }}>100% Protected</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="col-6 col-sm-3">
+                    <div className="d-flex align-items-center gap-2">
+                      <RotateCcw size={20} className="text-success flex-shrink-0" />
+                      <div>
+                        <div className="fw-bold" style={{ fontSize: "0.8rem" }}>Easy Cancel</div>
+                        <div className="text-muted" style={{ fontSize: "0.7rem" }}>Instant Refund</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* HERO RIGHT BANNER / BASKET */}
+              <div className="col-lg-6 text-center position-relative">
+                <div
+                  className="rounded-circle text-white fw-bold d-inline-flex flex-column align-items-center justify-content-center shadow position-absolute"
+                  style={{
+                    width: 88,
+                    height: 88,
+                    background: "#166534",
+                    top: "6%",
+                    left: "8%",
+                    zIndex: 2,
+                  }}
+                >
+                  <span style={{ fontSize: "0.68rem" }}>UP TO</span>
+                  <span className="fs-4" style={{ lineHeight: 1 }}>30%</span>
+                  <span style={{ fontSize: "0.68rem" }}>OFF</span>
+                </div>
+
+                <div className="fm-card p-3 bg-white shadow-sm overflow-hidden" style={{ borderRadius: "24px" }}>
                   <img
-                    src={poster.image}
-                    alt="Promotional banner"
-                    className="d-block w-100"
-                    style={{ maxHeight: "340px", objectFit: "cover" }}
+                    src={
+                      posters[0]?.image ||
+                      "https://cdn-icons-png.flaticon.com/512/3081/3081559.png"
+                    }
+                    alt="Fresh Farm Groceries"
+                    className="img-fluid w-100 rounded-4"
+                    style={{ maxHeight: "330px", objectFit: "cover" }}
                   />
                 </div>
-              ))}
+              </div>
             </div>
           </div>
-        )}
+        </section>
+      )}
 
-        {/* CATEGORIES */}
+      <div className="container py-4">
+        {/* 2. SHOP BY CATEGORY */}
         <section className="mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h4 className="fw-bold mb-0">Shop by Category</h4>
+            <h4 className="fw-bold text-uppercase mb-0">Shop by Category</h4>
             <span className="text-muted small">{filteredCategories.length} categories</span>
           </div>
 
@@ -213,17 +307,17 @@ const Dashboard = () => {
               No categories available yet.
             </div>
           ) : (
-            <div className="row g-3">
+            <div className="row g-3 justify-content-center">
               {filteredCategories.map((cat) => (
-                <div key={cat.id} className="col-6 col-sm-4 col-md-3 col-lg-2">
+                <div key={cat.id} className="col-6 col-sm-4 col-md-3 col-lg">
                   <div
-                    className="fm-card fm-card-hover p-3 text-center h-100"
+                    className="fm-card fm-card-hover p-3 text-center h-100 bg-white"
                     style={{ cursor: "pointer" }}
                     onClick={() => navigate(`/category/${cat.id}`)}
                   >
                     <div
-                      className="rounded-circle overflow-hidden mx-auto mb-2 bg-light d-flex align-items-center justify-content-center"
-                      style={{ width: 84, height: 84 }}
+                      className="rounded-3 overflow-hidden mx-auto mb-2 bg-light d-flex align-items-center justify-content-center"
+                      style={{ height: 92 }}
                     >
                       <img
                         src={cat.image}
@@ -240,19 +334,104 @@ const Dashboard = () => {
           )}
         </section>
 
-        {/* PRODUCTS + FILTER PILLS */}
-        <section ref={productsSectionRef} className="mb-4" style={{ scrollMarginTop: "80px" }}>
+        {/* 3. SPLIT PROMO POSTER ROW (LIKE REFERENCE DESIGN) */}
+        {!isFiltering && (
+          <section className="mb-5">
+            <div className="row g-4">
+              <div className="col-lg-8">
+                <div className="grocify-promo-dark p-4 p-md-5 h-100 d-flex align-items-center justify-content-between position-relative overflow-hidden">
+                  <div style={{ maxWidth: "430px", zIndex: 2 }}>
+                    <span className="text-uppercase small fw-bold text-warning">
+                      LIMITED TIME OFFER
+                    </span>
+                    <h2 className="fw-bold mt-1 mb-2">
+                      Weekend <span className="text-warning">Super Saver</span>
+                    </h2>
+                    <p className="small text-light opacity-75 mb-3">
+                      Enjoy up to 30% off on selected fresh fruits, vegetables, and daily pantry staples.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={scrollToCatalog}
+                      className="btn btn-sm fw-bold px-4 py-2 text-dark"
+                      style={{ background: "#84cc16", borderRadius: "8px" }}
+                    >
+                      SHOP NOW
+                    </button>
+                  </div>
+
+                  <div
+                    className="rounded-circle text-dark fw-bold d-none d-md-flex flex-column align-items-center justify-content-center shadow"
+                    style={{ width: 96, height: 96, background: "#facc15", flexShrink: 0 }}
+                  >
+                    <span style={{ fontSize: "0.68rem" }}>UP TO</span>
+                    <span className="fs-4" style={{ lineHeight: 1 }}>30%</span>
+                    <span style={{ fontSize: "0.68rem" }}>OFF</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-lg-4">
+                <div
+                  className="fm-card p-4 h-100 d-flex flex-column justify-content-between"
+                  style={{ background: "#f0fdf4", borderColor: "#bbf7d0" }}
+                >
+                  <div>
+                    <div className="d-flex justify-content-between align-items-start mb-2">
+                      <h4 className="fw-bold mb-0">
+                        Get Delivery in <span style={{ color: "#166534" }}>15 Minutes!</span>
+                      </h4>
+                      <Clock size={34} className="text-success flex-shrink-0" />
+                    </div>
+                    <p className="text-muted small mb-3">
+                      Fast doorstep delivery from 6:00 AM to 11:00 PM daily.
+                    </p>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={scrollToCatalog}
+                      className="btn btn-sm text-white fw-bold px-4 py-2"
+                      style={{ background: "#14532d", borderRadius: "8px" }}
+                    >
+                      ORDER NOW
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. FULL PAGINATED CATALOG + SORT + FILTER PILLS */}
+        <section ref={productsSectionRef} className="mb-5" style={{ scrollMarginTop: "120px" }}>
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div className="d-flex align-items-center gap-2">
-              <h4 className="fw-bold mb-0">Fresh Groceries</h4>
+              <h4 className="fw-bold text-uppercase mb-0">Fresh Groceries &amp; Deals</h4>
               <span className="badge bg-light text-muted border rounded-pill">
                 {totalCount} items
               </span>
             </div>
-            <div className="d-flex flex-wrap gap-2">
+            <div className="d-flex flex-wrap align-items-center gap-2">
+              <select
+                className="form-select form-select-sm rounded-pill px-3 fw-semibold"
+                style={{ width: "auto" }}
+                aria-label="Sort groceries"
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Sort: Featured</option>
+                <option value="price">Price: Low to High</option>
+                <option value="-price">Price: High to Low</option>
+                <option value="name">Name: A to Z</option>
+              </select>
               <button
-                className={`btn btn-sm rounded-pill px-3 fw-semibold ${selectedCategoryId === "all" ? "btn-success" : "btn-light border"
-                  }`}
+                className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+                  selectedCategoryId === "all" ? "btn-success" : "btn-light border"
+                }`}
                 onClick={() => handleCategoryChange("all")}
               >
                 All
@@ -260,8 +439,9 @@ const Dashboard = () => {
               {categories.map((cat) => (
                 <button
                   key={cat.id}
-                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${selectedCategoryId === cat.id ? "btn-success" : "btn-light border"
-                    }`}
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+                    selectedCategoryId === cat.id ? "btn-success" : "btn-light border"
+                  }`}
                   onClick={() => handleCategoryChange(cat.id)}
                 >
                   {cat.name}
@@ -272,7 +452,7 @@ const Dashboard = () => {
 
           {productsLoading && products.length === 0 ? (
             <div className="text-center py-5">
-              <div className="spinner-border text-success spinner-border-sm"></div>
+              <div className="spinner-border text-success" role="status"></div>
             </div>
           ) : products.length === 0 ? (
             <div className="fm-card p-5 text-center text-muted">
@@ -280,54 +460,44 @@ const Dashboard = () => {
             </div>
           ) : (
             <>
-              <div className={`row g-3 ${productsLoading ? "opacity-50" : ""}`} style={{ transition: "opacity 0.2s" }}>
+              <div className="row g-4" style={{ opacity: productsLoading ? 0.6 : 1, transition: "opacity 0.15s" }}>
                 {products.map((product) => (
                   <div key={product.id} className="col-6 col-md-4 col-lg-3">
                     <div
-                      className="fm-card fm-card-hover h-100 d-flex flex-column overflow-hidden"
+                      className="fm-card fm-card-hover h-100 d-flex flex-column overflow-hidden position-relative bg-white"
                       style={{ cursor: "pointer" }}
                       onClick={() => navigate(`/product/${product.id}`)}
                     >
-                      <div className="bg-light position-relative p-3 text-center" style={{ height: "190px" }}>
-                        {product.image ? (
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            className="h-100 w-100"
-                            style={{ objectFit: "contain" }}
-                          />
-                        ) : (
-                          <div className="h-100 d-flex align-items-center justify-content-center text-muted small">
-                            No Image
-                          </div>
-                        )}
-                        {product.stock === 0 ? (
-                          <span className="badge bg-danger position-absolute top-0 end-0 m-2 rounded-pill">
-                            Out of Stock
-                          </span>
-                        ) : product.stock <= 5 ? (
-                          <span className="badge bg-warning text-dark position-absolute top-0 end-0 m-2 rounded-pill">
-                            Only {product.stock} left
-                          </span>
-                        ) : null}
+                      <span className="grocify-discount-badge">
+                        15%<br />OFF
+                      </span>
+
+                      <div className="bg-light p-3 text-center" style={{ height: "180px" }}>
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                          className="h-100 w-100"
+                          style={{ objectFit: "contain" }}
+                        />
                       </div>
 
                       <div className="p-3 d-flex flex-column flex-grow-1">
                         <span className="text-muted small mb-1">{product.category_name}</span>
-                        <h6 className="fw-bold text-dark mb-2 text-truncate">{product.name}</h6>
+                        <h6 className="fw-bold mb-2 text-truncate">{product.name}</h6>
 
                         <div className="mt-auto d-flex justify-content-between align-items-center pt-2">
                           <div>
                             <span className="fw-bold fs-5 text-success">₹{product.price}</span>
                             <span className="text-muted small"> / {product.unit_name}</span>
                           </div>
+
                           <button
                             className="btn btn-fm-primary btn-sm px-3 py-2 d-flex align-items-center gap-1"
                             disabled={product.stock === 0}
                             onClick={(e) => handleAddToCart(e, product.id, product.name)}
                           >
                             <Plus size={15} />
-                            <span>Add</span>
+                            <span>{product.stock === 0 ? "Out" : "Add"}</span>
                           </button>
                         </div>
                       </div>
@@ -337,31 +507,25 @@ const Dashboard = () => {
               </div>
 
               {/* PAGINATION CONTROLS */}
-              {(hasPrev || hasNext) && (
-                <div className="d-flex justify-content-center align-items-center gap-3 mt-4 pt-2">
+              {totalPages > 1 && (
+                <div className="d-flex justify-content-center align-items-center gap-2 mt-5">
                   <button
-                    className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
-                    disabled={productsLoading || !hasPrev || page <= 1}
-                    onClick={() => {
-                      setPage((p) => Math.max(1, p - 1));
-                      productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
+                    className="btn btn-light border rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                    disabled={!hasPrev || productsLoading}
+                    onClick={() => handlePageChange(page - 1)}
                   >
                     <ChevronLeft size={16} />
-                    <span>Previous</span>
+                    <span>Prev</span>
                   </button>
 
-                  <span className="small fw-semibold text-muted">
+                  <span className="px-3 small fw-semibold text-muted">
                     Page {page} of {totalPages}
                   </span>
 
                   <button
-                    className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
-                    disabled={productsLoading || !hasNext || page >= totalPages}
-                    onClick={() => {
-                      setPage((p) => Math.min(totalPages, p + 1));
-                      productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
+                    className="btn btn-light border rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                    disabled={!hasNext || productsLoading}
+                    onClick={() => handlePageChange(page + 1)}
                   >
                     <span>Next</span>
                     <ChevronRight size={16} />
@@ -370,6 +534,96 @@ const Dashboard = () => {
               )}
             </>
           )}
+        </section>
+
+        {/* 5. WHY CHOOSE GROCIFY? */}
+        <section className="py-4 border-top">
+          <h4 className="fw-bold text-center text-uppercase mb-4">WHY CHOOSE GROCIFY?</h4>
+          <div className="row g-3">
+            {[
+              { icon: Leaf, title: "Best Quality", desc: "Handpicked fresh fruits, veggies & daily groceries." },
+              { icon: BadgePercent, title: "Affordable Prices", desc: "Daily deals & transparent pricing on all items." },
+              { icon: Truck, title: "Fast Delivery", desc: "15-minute doorstep delivery from 6 AM to 11 PM." },
+              { icon: Lock, title: "100% Secure", desc: "JWT-protected accounts & safe checkout flow." },
+              { icon: CheckCircle2, title: "Easy Returns", desc: "Instant order cancellation while Pending." },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="col-6 col-md-4 col-lg">
+                  <div className="fm-card p-3 h-100 d-flex align-items-start gap-2 bg-white">
+                    <div
+                      className="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0"
+                      style={{ width: 38, height: 38 }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <div>
+                      <div className="fw-bold small">{item.title}</div>
+                      <div className="text-muted" style={{ fontSize: "0.75rem" }}>{item.desc}</div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 6. REVIEWS + TRUST + NEWSLETTER */}
+        <section className="py-4">
+          <div className="row g-4">
+            <div className="col-md-4">
+              <div className="fm-card p-4 h-100 bg-white">
+                <h6 className="fw-bold text-uppercase small mb-2">WHAT OUR CUSTOMERS SAY</h6>
+                <div className="text-warning mb-2 d-flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} size={14} fill="#f59e0b" />
+                  ))}
+                </div>
+                <p className="small text-muted mb-2">
+                  &ldquo;Grocify makes daily grocery shopping effortless! Fresh veggies and super fast 15-minute delivery every time.&rdquo;
+                </p>
+                <div className="fw-bold small text-dark">— Priya S., Pune</div>
+              </div>
+            </div>
+
+            <div className="col-md-4">
+              <div className="fm-card p-4 h-100 bg-white d-flex flex-column justify-content-center text-center">
+                <h6 className="fw-bold text-uppercase small mb-2">TRUSTED BY 50,000+ HAPPY CUSTOMERS</h6>
+                <div className="fs-3 fw-bold text-success mb-1">4.9 / 5.0</div>
+                <div className="text-warning mb-2 d-flex justify-content-center gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} size={16} fill="#f59e0b" />
+                  ))}
+                </div>
+                <span className="text-muted small">Verified Grocery Delivery Rating</span>
+              </div>
+            </div>
+
+            <div className="col-md-4">
+              <div className="fm-card p-4 h-100 bg-white d-flex flex-column justify-content-center">
+                <h6 className="fw-bold text-uppercase small mb-1">GET EXCLUSIVE OFFERS</h6>
+                <p className="text-muted small mb-3">
+                  Subscribe to get weekly fresh grocery deals &amp; updates.
+                </p>
+                <form onSubmit={handleNewsletter} className="input-group">
+                  <input
+                    type="email"
+                    className="form-control form-control-sm"
+                    placeholder="Enter your email"
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-sm text-white fw-bold px-3"
+                    style={{ background: "#14532d" }}
+                  >
+                    SUBSCRIBE
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
 

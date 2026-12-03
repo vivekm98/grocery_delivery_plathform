@@ -1,3 +1,4 @@
+from django_filters import rest_framework
 from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
@@ -6,13 +7,19 @@ from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 from .filters import ProductFilter
-from .models import Category, Poster, Product, ProductReview, Unit
+import json
+import urllib.request
+from django.conf import settings
+from rest_framework.views import APIView
+from rest_framework.throttling import AnonRateThrottle
+from .models import Category, Poster, Product, ProductReview, Unit, UserRecipe
 from .serializers import (
     CategorySerializer,
     PosterSerializer,
     ProductReviewSerializer,
     ProductSerializer,
     UnitSerializer,
+    UserRecipeSerializer,
 )
 
 
@@ -180,3 +187,22 @@ class ProductReviewListCreateView(generics.ListCreateAPIView):
             ProductReviewSerializer(review).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class UserRecipeListCreateView(generics.ListCreateAPIView):
+    serializer_class = UserRecipeSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return UserRecipe.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class UserRecipeDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = UserRecipeSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return UserRecipe.objects.filter(user=self.request.user)

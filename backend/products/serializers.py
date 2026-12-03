@@ -1,6 +1,6 @@
 from django.db.models import Avg
 from rest_framework import serializers
-from .models import Category, Poster, Product, ProductReview, Unit
+from .models import Category, Poster, Product, ProductReview, Unit, UserRecipe
 
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -57,4 +57,17 @@ class ProductReviewSerializer(serializers.ModelSerializer):
         cleaned = (value or "").strip()
         if len(cleaned) < 3:
             raise serializers.ValidationError("Please write a short review (at least 3 characters).")
+        return cleaned
+
+
+class UserRecipeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserRecipe
+        fields = ['id', 'title', 'steps', 'ingredients', 'created_at']
+        read_only_fields = ['id', 'created_at']
+
+    def validate_title(self, value):
+        cleaned = (value or "").strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError("Recipe title must be at least 2 characters.")
         return cleaned

@@ -72,7 +72,7 @@ const Dashboard = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       setProductsLoading(true);
-      const params = new URLSearchParams({ page: String(page) });
+      const params = new URLSearchParams({ page: String(page), page_size: "16" });
       if (selectedCategoryId !== "all") {
         params.append("category", String(selectedCategoryId));
       }
@@ -165,7 +165,7 @@ const Dashboard = () => {
     productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const totalPages = Math.max(1, Math.ceil(totalCount / 8));
+  const totalPages = Math.max(1, Math.ceil(totalCount / 16));
   const isFiltering = Boolean(search.trim()) || selectedCategoryId !== "all";
 
   if (loading) {

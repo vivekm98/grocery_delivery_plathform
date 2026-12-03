@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -55,6 +55,22 @@ const OrderForm = () => {
     country: "India",
     payment_method: "Cash on Delivery",
   });
+
+  useEffect(() => {
+    axiosInstance
+      .get("/profile/")
+      .then((res) => {
+        const fullName = [res.data.first_name, res.data.last_name].filter(Boolean).join(" ").trim();
+        setForm((prev) => ({
+          ...prev,
+          name: prev.name || fullName,
+          phone: prev.phone || res.data.phone || "",
+        }));
+      })
+      .catch(() => {
+        // Ignore if profile cannot be prefilled
+      });
+  }, []);
 
   const totalPrice = items.reduce(
     (sum, item) => sum + item.product.price * item.quantity,

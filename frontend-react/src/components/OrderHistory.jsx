@@ -5,11 +5,14 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  FileText,
   MapPin,
   Package,
   Phone,
+  Printer,
   ShoppingBag,
   Truck,
+  X,
   XCircle,
 } from "lucide-react";
 import axiosInstance from "./axiosInstance";
@@ -23,6 +26,7 @@ const OrderHistory = () => {
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState(null);
   const [activeFilter, setActiveFilter] = useState("All");
+  const [receiptOrder, setReceiptOrder] = useState(null);
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -206,13 +210,21 @@ const OrderHistory = () => {
                     </div>
                   </div>
 
-                  <div className="d-flex align-items-center gap-2">
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
                     <span
                       className={`badge rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1 ${statusMeta.badge}`}
                     >
                       <StatusIcon size={14} />
                       <span>{statusName}</span>
                     </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-light border rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 fw-semibold"
+                      onClick={() => setReceiptOrder(order)}
+                    >
+                      <FileText size={14} className="text-success" />
+                      <span>Receipt</span>
+                    </button>
                     {statusName === "Pending" && (
                       <button
                         className="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 fw-semibold"
@@ -325,6 +337,119 @@ const OrderHistory = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* PRINTABLE ORDER RECEIPT MODAL */}
+      {receiptOrder && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+          style={{ background: "rgba(15, 23, 42, 0.55)", zIndex: 1060 }}
+        >
+          <div className="fm-card bg-white p-4 p-md-5 w-100 shadow-lg" style={{ maxWidth: "600px", maxHeight: "90vh", overflowY: "auto" }}>
+            <div className="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom">
+              <div>
+                <h5 className="fw-bold mb-0">Grocify Order Receipt</h5>
+                <small className="text-muted">grocifyservice@gmail.com • +91 93700 90497</small>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-light border rounded-circle p-2"
+                aria-label="Close receipt"
+                onClick={() => setReceiptOrder(null)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="row g-2 small mb-3 bg-light p-3 rounded-3">
+              <div className="col-6">
+                <div className="text-muted">Order ID</div>
+                <div className="fw-bold">#{receiptOrder.id}</div>
+              </div>
+              <div className="col-6 text-end">
+                <div className="text-muted">Date</div>
+                <div className="fw-semibold">
+                  {new Date(receiptOrder.created_at).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </div>
+              </div>
+              <div className="col-6 mt-2">
+                <div className="text-muted">Customer</div>
+                <div className="fw-semibold">{receiptOrder.name || "Customer"}</div>
+                <div className="text-muted">
+                  {receiptOrder.address}, {receiptOrder.city}
+                  {receiptOrder.state ? `, ${receiptOrder.state}` : ""}
+                </div>
+              </div>
+              <div className="col-6 mt-2 text-end">
+                <div className="text-muted">Payment &amp; Status</div>
+                <div className="fw-semibold">{receiptOrder.payment_method || "Cash on Delivery"}</div>
+                <span className="badge bg-success bg-opacity-10 text-success mt-1">
+                  {receiptOrder.status_name || "Pending"}
+                </span>
+              </div>
+            </div>
+
+            <table className="table table-sm align-middle mb-3">
+              <thead className="table-light small">
+                <tr>
+                  <th>Item</th>
+                  <th className="text-center">Qty</th>
+                  <th className="text-end">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="small">
+                {(receiptOrder.items || []).map((item, idx) => (
+                  <tr key={idx}>
+                    <td className="fw-semibold">{item.product_name || `Product #${item.product}`}</td>
+                    <td className="text-center text-muted">
+                      {item.quantity} {item.unit_name || ""}
+                    </td>
+                    <td className="text-end fw-semibold">₹{Number(item.price || 0).toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="border-top pt-3 small">
+              <div className="d-flex justify-content-between text-muted mb-1">
+                <span>Delivery Fee</span>
+                <span className="text-success fw-semibold">FREE</span>
+              </div>
+              <div className="d-flex justify-content-between align-items-center fw-bold fs-5 text-dark">
+                <span>Grand Total</span>
+                <span className="text-success">
+                  ₹{Number(receiptOrder.total_amount ?? 0).toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-muted text-center mt-3 mb-3" style={{ fontSize: "0.75rem" }}>
+              Computer-generated order receipt • Thank you for shopping with Grocify!
+            </p>
+
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                className="btn btn-fm-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-2"
+                onClick={() => window.print()}
+              >
+                <Printer size={16} />
+                <span>Print / Save PDF</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-light border px-4"
+                onClick={() => setReceiptOrder(null)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

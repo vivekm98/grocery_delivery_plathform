@@ -304,6 +304,15 @@ a {
   height: 190px;
 }
 
+.fm-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.fm-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (max-width: 767px) {
   .fm-quickview-btn {
     opacity: 1;

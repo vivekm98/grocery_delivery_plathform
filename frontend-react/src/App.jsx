@@ -17,8 +17,10 @@ import Profile from "./components/Profile";
 import Support from "./components/Support";
 import ContactUs from "./components/ContactUs";
 import Subscriptions from "./components/Subscriptions";
+import Recipes from "./components/Recipes";
 import LegalInfo from "./components/LegalInfo";
 import NotFound from "./components/NotFound";
+import ChatbotWidget from "./components/ChatbotWidget";
 
 function App() {
 	return (
@@ -46,9 +48,11 @@ function App() {
 							<Route path="/orders" element={<PrivateRoute><OrderHistory /></PrivateRoute>} />
 							<Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
 							<Route path="/subscriptions" element={<PrivateRoute><Subscriptions /></PrivateRoute>} />
+							<Route path="/recipes" element={<PrivateRoute><Recipes /></PrivateRoute>} />
 
 							<Route path="*" element={<NotFound />} />
 						</Routes>
+						<ChatbotWidget />
 					</BrowserRouter>
 				</CartProvider>
 			</AuthProvider>

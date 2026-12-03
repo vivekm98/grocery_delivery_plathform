@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Calendar,
   CheckCircle2,
@@ -19,6 +19,7 @@ import { useToast } from "./ToastContext";
 
 const Subscriptions = () => {
   const { showToast } = useToast();
+  const location = useLocation();
   const [subscriptions, setSubscriptions] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -29,7 +30,9 @@ const Subscriptions = () => {
   const [pickerCategory, setPickerCategory] = useState("all");
 
   const defaultNextDate = new Date(Date.now() + 86400000).toISOString().split("T")[0];
-  const [planItems, setPlanItems] = useState([]);
+  const [planItems, setPlanItems] = useState(() =>
+    Array.isArray(location.state?.prefillItems) ? location.state.prefillItems : []
+  );
   const [frequency, setFrequency] = useState("weekly");
   const [nextDate, setNextDate] = useState(defaultNextDate);
 

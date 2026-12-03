@@ -202,7 +202,14 @@ const Dashboard = () => {
                 <div className="text-uppercase fw-bold small mb-2" style={{ color: "#166534", letterSpacing: "1px" }}>
                   FRESHNESS YOU CAN TRUST
                 </div>
-                <h1 className="display-4 fw-bold mb-3" style={{ letterSpacing: "-1.5px", lineHeight: 1.08 }}>
+                <h1
+                  className="fw-bold mb-3"
+                  style={{
+                    fontSize: "clamp(1.95rem, 4.5vw, 3.25rem)",
+                    letterSpacing: "-1.2px",
+                    lineHeight: 1.08,
+                  }}
+                >
                   Fresh Groceries,
                   <span className="d-block" style={{ color: "#166534" }}>
                     Better Living
@@ -276,13 +283,13 @@ const Dashboard = () => {
               {/* HERO RIGHT POSTER CAROUSEL */}
               <div className="col-lg-6 text-center position-relative">
                 <div
-                  className="rounded-circle text-white fw-bold d-inline-flex flex-column align-items-center justify-content-center shadow position-absolute"
+                  className="rounded-circle text-white fw-bold d-none d-sm-inline-flex flex-column align-items-center justify-content-center shadow position-absolute"
                   style={{
-                    width: 80,
-                    height: 80,
+                    width: 76,
+                    height: 76,
                     background: "#166534",
-                    top: "-12px",
-                    right: "8px",
+                    top: "-10px",
+                    right: "6px",
                     zIndex: 3,
                   }}
                 >

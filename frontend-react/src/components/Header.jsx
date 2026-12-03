@@ -118,7 +118,7 @@ const Header = () => {
 
       {/* MAIN HEADER BAR */}
       <div className="border-bottom py-2">
-        <div className="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div className="container d-flex align-items-center justify-content-between gap-2 gap-md-3">
           {/* Brand */}
           <Link
             className="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark"
@@ -265,7 +265,7 @@ const Header = () => {
 
             <Link
               to="/cart"
-              className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 small fw-semibold position-relative"
+              className="btn btn-light border rounded-pill px-2 px-sm-3 py-2 d-inline-flex align-items-center gap-1 gap-sm-2 small fw-semibold position-relative"
             >
               <ShoppingCart size={17} className="text-success" />
               <span className="d-none d-sm-inline">My Cart</span>
@@ -277,6 +277,31 @@ const Header = () => {
               </span>
             </Link>
           </div>
+        </div>
+
+        {/* MOBILE / TABLET SEARCH BAR */}
+        <div className="container d-lg-none mt-2">
+          <form
+            onSubmit={handleHeaderSearch}
+            className="d-flex align-items-center border rounded-3 overflow-hidden"
+            style={{ background: "#f8fafc" }}
+          >
+            <input
+              type="text"
+              className="form-control border-0 bg-transparent shadow-none py-2 px-3 small"
+              placeholder="Search groceries..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="btn px-3 py-2 text-white rounded-0"
+              style={{ background: "#14532d" }}
+              aria-label="Search"
+            >
+              <Search size={16} />
+            </button>
+          </form>
         </div>
       </div>
 

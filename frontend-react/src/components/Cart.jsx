@@ -158,7 +158,12 @@ const Cart = () => {
                         >
                           <Minus size={14} />
                         </button>
-                        <span className="px-2 fw-bold small">{item.quantity}</span>
+                        <span className="px-2 fw-bold small">
+                          {item.quantity}{" "}
+                          <span className="text-muted fw-normal">
+                            {item.unit_name || item.product.unit_name}
+                          </span>
+                        </span>
                         <button
                           className="btn btn-sm p-1"
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}

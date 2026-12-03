@@ -28,6 +28,10 @@ const ProductDetail = () => {
 
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -37,9 +41,13 @@ const ProductDetail = () => {
     setLoading(true);
     const fetchProduct = async () => {
       try {
-        const res = await axiosInstance.get(`/products/${id}/`);
+        const [res, revRes] = await Promise.all([
+          axiosInstance.get(`/products/${id}/`),
+          axiosInstance.get(`/products/${id}/reviews/`).catch(() => ({ data: [] })),
+        ]);
         const current = res.data;
         setProduct(current);
+        setReviews(Array.isArray(revRes.data) ? revRes.data : revRes.data?.results || []);
         setQuantity(1);
 
         const [catRes, allRes] = await Promise.all([
@@ -128,6 +136,44 @@ const ProductDetail = () => {
       } else {
         showToast(err.response?.data?.error || "Could not add item to cart.", "error");
       }
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!isLoggedIn) {
+      navigate("/login");
+      return;
+    }
+    if (reviewComment.trim().length < 3) {
+      showToast("Please write a short review (at least 3 characters).", "error");
+      return;
+    }
+
+    setSubmittingReview(true);
+    try {
+      const res = await axiosInstance.post(`/products/${id}/reviews/`, {
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      const saved = res.data;
+      setReviews((prev) => {
+        const withoutOld = prev.filter((r) => r.user_name !== saved.user_name);
+        return [saved, ...withoutOld];
+      });
+      setReviewComment("");
+      const prodRes = await axiosInstance.get(`/products/${id}/`);
+      setProduct(prodRes.data);
+      showToast("Thank you for your review!");
+    } catch (err) {
+      if (err.response?.status === 401) {
+        navigate("/login");
+      } else {
+        const msg = err.response?.data?.comment?.[0] || "Could not submit review.";
+        showToast(msg, "error");
+      }
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -252,7 +298,11 @@ const ProductDetail = () => {
                   </span>
                   <span className="badge bg-light text-dark border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
                     <Star size={13} fill="#f59e0b" className="text-warning" />
-                    <span>4.9 (120+)</span>
+                    <span>
+                      {product.review_count > 0
+                        ? `${product.avg_rating} (${product.review_count} ${product.review_count === 1 ? "review" : "reviews"})`
+                        : "No reviews yet"}
+                    </span>
                   </span>
                 </div>
 
@@ -309,7 +359,10 @@ const ProductDetail = () => {
                     >
                       <Minus size={16} />
                     </button>
-                    <span className="px-3 fw-bold">{quantity}</span>
+                    <span className="px-3 fw-bold">
+                      {quantity}{" "}
+                      <span className="text-muted fw-normal small">{product.unit_name}</span>
+                    </span>
                     <button
                       type="button"
                       className="btn btn-sm rounded-circle"
@@ -344,6 +397,123 @@ const ProductDetail = () => {
                 <div className="mt-3 small text-muted d-inline-flex align-items-center gap-2">
                   <ShieldCheck size={15} className="text-success" />
                   <span>Available stock: {product.stock} {product.unit_name}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* CUSTOMER RATINGS & REVIEWS */}
+          <div className="mt-5">
+            <div className="row g-4">
+              <div className="col-lg-5">
+                <div className="fm-card p-4 bg-white h-100">
+                  <h5 className="fw-bold mb-1">Rate &amp; Review</h5>
+                  <p className="text-muted small mb-3">
+                    Share your experience with {product.name}
+                  </p>
+
+                  {isLoggedIn ? (
+                    <form onSubmit={handleSubmitReview}>
+                      <div className="mb-3">
+                        <label className="form-label small fw-semibold d-block">Your Rating</label>
+                        <div className="d-flex gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              className="btn btn-sm p-1 border-0"
+                              onClick={() => setReviewRating(star)}
+                              aria-label={`${star} stars`}
+                            >
+                              <Star
+                                size={22}
+                                className={star <= reviewRating ? "text-warning" : "text-muted"}
+                                fill={star <= reviewRating ? "#f59e0b" : "none"}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mb-3">
+                        <label className="form-label small fw-semibold">Your Review</label>
+                        <textarea
+                          rows={3}
+                          className="form-control"
+                          placeholder="How was the freshness and quality?"
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="btn btn-fm-primary w-100 py-2 fw-semibold"
+                        disabled={submittingReview}
+                      >
+                        {submittingReview ? "Submitting..." : "Submit Review"}
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="p-3 rounded-3 bg-light border text-center">
+                      <p className="small text-muted mb-3">
+                        Sign in to rate this product and write a review.
+                      </p>
+                      <Link to="/login" className="btn btn-fm-primary btn-sm px-4">
+                        Sign In to Review
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="col-lg-7">
+                <div className="fm-card p-4 bg-white h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <h5 className="fw-bold mb-0">
+                      Customer Reviews ({reviews.length})
+                    </h5>
+                    {product.review_count > 0 && (
+                      <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 fw-bold">
+                        {product.avg_rating} ★ Avg
+                      </span>
+                    )}
+                  </div>
+
+                  {reviews.length === 0 ? (
+                    <div className="text-center py-4 text-muted small">
+                      No reviews yet. Be the first to review {product.name}!
+                    </div>
+                  ) : (
+                    <div className="d-flex flex-column gap-3" style={{ maxHeight: "300px", overflowY: "auto" }}>
+                      {reviews.map((rev) => (
+                        <div key={rev.id} className="p-3 rounded-3 bg-light border">
+                          <div className="d-flex justify-content-between align-items-center mb-1">
+                            <span className="fw-bold small text-dark">@{rev.user_name}</span>
+                            <div className="d-flex align-items-center gap-1">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star
+                                  key={s}
+                                  size={13}
+                                  className={s <= rev.rating ? "text-warning" : "text-muted"}
+                                  fill={s <= rev.rating ? "#f59e0b" : "none"}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                          <p className="small text-muted mb-1">{rev.comment}</p>
+                          <span className="text-muted" style={{ fontSize: "0.7rem" }}>
+                            {new Date(rev.created_at).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

@@ -16,7 +16,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import EmailOTP
-from .throttles import OTPRateThrottle, RegisterRateThrottle
+from .throttles import LoginRateThrottle, OTPRateThrottle, RegisterRateThrottle
 from .serializers import (
     EmailOrUsernameTokenObtainPairSerializer,
     LogoutSerializer,
@@ -37,6 +37,7 @@ class RegisterView(generics.CreateAPIView):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = EmailOrUsernameTokenObtainPairSerializer
+    throttle_classes = [LoginRateThrottle]
 
 
 class LogoutView(APIView):

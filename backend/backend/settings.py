@@ -191,6 +191,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'register': os.getenv('THROTTLE_REGISTER', '5/min'),
         'otp': os.getenv('THROTTLE_OTP', '5/min'),
+        'login': os.getenv('THROTTLE_LOGIN', '10/min'),
     },
 }
 
@@ -265,3 +266,12 @@ cors_origins_env = os.getenv(
 )
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_env.split(',') if origin.strip()]
 CORS_ALLOW_CREDENTIALS = True
+
+# Security headers & cookie hardening in production
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_REFERRER_POLICY = 'same-origin'

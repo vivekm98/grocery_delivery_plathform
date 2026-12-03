@@ -82,6 +82,14 @@ class OrderCreateAPIView(generics.CreateAPIView):
                 )
             validated_items.append((product, quantity))
 
+        allowed_payment_methods = {"Cash on Delivery", "UPI", "Card"}
+        payment_method = (request.data.get("payment_method") or "Cash on Delivery").strip()
+        if payment_method not in allowed_payment_methods:
+            return Response(
+                {"error": "Invalid payment method selected"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         # 3️⃣ Create Order
         order = Order.objects.create(
             user=request.user,
@@ -91,6 +99,7 @@ class OrderCreateAPIView(generics.CreateAPIView):
             city=request.data.get("city"),
             state=request.data.get("state"),
             country=request.data.get("country"),
+            payment_method=payment_method,
         )
 
         # 4️⃣ Create OrderItems + Update Stock + Remove from Cart

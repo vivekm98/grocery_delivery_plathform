@@ -5,6 +5,7 @@ import {
   Banknote,
   CheckCircle2,
   CreditCard,
+  Lock,
   MapPin,
   ShieldCheck,
   ShoppingBag,
@@ -12,6 +13,8 @@ import {
   Truck,
 } from "lucide-react";
 import axiosInstance from "./axiosInstance";
+import Footer from "./Footer";
+import RazorpayTestModal from "./RazorpayTestModal";
 import { useToast } from "./ToastContext";
 import { useCart } from "./CartContext";
 
@@ -23,15 +26,15 @@ const PAYMENT_OPTIONS = [
     icon: Banknote,
   },
   {
-    value: "UPI on Delivery",
-    label: "UPI on Delivery",
-    hint: "GPay / PhonePe / Paytm QR",
+    value: "UPI",
+    label: "UPI",
+    hint: "GPay / PhonePe / Paytm UPI",
     icon: Smartphone,
   },
   {
-    value: "Demo Card",
-    label: "Demo Card",
-    hint: "Simulated (no real charge)",
+    value: "Card",
+    label: "Debit / Credit Card",
+    hint: "Visa / Mastercard / RuPay",
     icon: CreditCard,
   },
 ];
@@ -44,6 +47,7 @@ const OrderForm = () => {
 
   const items = state?.items ?? [];
   const [submitting, setSubmitting] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
 
   const [form, setForm] = useState({
@@ -113,21 +117,7 @@ const OrderForm = () => {
     return errors;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (!items.length) {
-      showToast("Your cart is empty.", "error");
-      return;
-    }
-
-    const errors = validateForm();
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      showToast("Please fix the highlighted delivery details.", "error");
-      return;
-    }
-
+  const placeOrder = async (methodToSave, txnId = null) => {
     setSubmitting(true);
     setFieldErrors({});
     try {
@@ -138,7 +128,7 @@ const OrderForm = () => {
         city: form.city.trim(),
         state: form.state.trim(),
         country: form.country.trim(),
-        payment_method: form.payment_method,
+        payment_method: methodToSave,
         items: items.map((item) => ({
           product: item.product.id,
           quantity: item.quantity,
@@ -146,7 +136,11 @@ const OrderForm = () => {
       });
 
       await refreshCartCount();
-      showToast("Order placed successfully! 🎉");
+      showToast(
+        txnId
+          ? `Payment ${txnId} verified & order placed! 🎉`
+          : "Order placed successfully! 🎉"
+      );
       navigate("/orders");
     } catch (error) {
       const data = error.response?.data || {};
@@ -163,6 +157,28 @@ const OrderForm = () => {
       showToast(msg, "error");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!items.length) {
+      showToast("Your cart is empty.", "error");
+      return;
+    }
+
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      showToast("Please fix the highlighted delivery details.", "error");
+      return;
+    }
+
+    if (form.payment_method === "Cash on Delivery") {
+      await placeOrder("Cash on Delivery");
+    } else {
+      setShowPaymentModal(true);
     }
   };
 
@@ -196,32 +212,55 @@ const OrderForm = () => {
   }
 
   return (
-    <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 70px)" }}>
-      <div className="container" style={{ maxWidth: "1100px" }}>
-      {/* TOP BAR */}
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-          <button
-            type="button"
-            className="btn btn-light border rounded-pill px-3 py-1 mb-2 d-inline-flex align-items-center gap-1 small fw-semibold"
-            onClick={() => navigate("/cart")}
-          >
-            <ArrowLeft size={15} />
-            <span>Back to Cart</span>
-          </button>
-          <h3 className="fw-bold mb-0">Checkout &amp; Delivery</h3>
+    <>
+      <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 180px)" }}>
+        <div className="container" style={{ maxWidth: "1120px" }}>
+        {/* TOP HERO BAR */}
+        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+          <div>
+            <button
+              type="button"
+              className="btn btn-sm bg-white border rounded-pill px-3 py-1 mb-2 d-inline-flex align-items-center gap-1 small fw-semibold shadow-sm"
+              onClick={() => navigate("/cart")}
+            >
+              <ArrowLeft size={14} />
+              <span>Back to Cart</span>
+            </button>
+            <div className="d-block">
+              <div className="fm-pill-badge mb-2">
+                <Lock size={13} />
+                <span>Secure Checkout</span>
+              </div>
+            </div>
+            <h2 className="fw-bold mb-1">Checkout &amp; Delivery</h2>
+            <p className="text-muted small mb-0">
+              Confirm your delivery address and choose your preferred payment method.
+            </p>
+          </div>
+
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <span className="badge bg-white text-dark border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 shadow-sm">
+              <Truck size={14} className="text-success" />
+              <span>15-Min Express Delivery</span>
+            </span>
+            <span className="badge bg-white text-dark border rounded-pill px-3 py-2 shadow-sm">
+              <strong className="text-success">FREE</strong> Delivery
+            </span>
+          </div>
         </div>
 
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
-            <Truck size={14} />
-            <span>Express 15-Min Delivery</span>
+        {/* 3-STEP CHECKOUT PROGRESS */}
+        <div className="fm-card bg-white px-3 py-2 mb-4 d-flex flex-wrap align-items-center justify-content-center gap-2 gap-md-4 small">
+          <span className="text-success fw-semibold d-inline-flex align-items-center gap-1">
+            <CheckCircle2 size={15} /> 1. Basket
           </span>
-          <span className="badge bg-light text-dark border rounded-pill px-3 py-2">
-            FREE Delivery
+          <span className="text-muted">→</span>
+          <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1 fw-bold">
+            2. Delivery &amp; Payment
           </span>
+          <span className="text-muted">→</span>
+          <span className="text-muted">3. Order Confirmed</span>
         </div>
-      </div>
 
       <div className="row g-4 align-items-start">
         {/* LEFT: SHIPPING & PAYMENT FORM */}
@@ -248,7 +287,7 @@ const OrderForm = () => {
                     type="text"
                     name="name"
                     className={`form-control ${fieldErrors.name ? "is-invalid" : ""}`}
-                    placeholder="e.g. Vicky Sharma"
+                    placeholder="Vicky More"
                     value={form.name}
                     onChange={handleChange}
                     required
@@ -337,7 +376,7 @@ const OrderForm = () => {
                   </div>
                   <div>
                     <h6 className="fw-bold mb-0">Payment Method</h6>
-                    <small className="text-muted">No online gateway charge — pay on delivery or demo</small>
+                    <small className="text-muted">100% secure encrypted payments</small>
                   </div>
                 </div>
 
@@ -391,7 +430,9 @@ const OrderForm = () => {
                 <span>
                   {submitting
                     ? "Placing Order..."
-                    : `Confirm Order — ₹${totalPrice.toFixed(2)}`}
+                    : form.payment_method === "Cash on Delivery"
+                    ? `Confirm Order — ₹${totalPrice.toFixed(2)}`
+                    : `Proceed to Pay — ₹${totalPrice.toFixed(2)}`}
                 </span>
               </button>
             </form>
@@ -420,7 +461,7 @@ const OrderForm = () => {
                   <div className="flex-grow-1 min-w-0">
                     <div className="fw-semibold small text-truncate">{item.product.name}</div>
                     <div className="text-muted" style={{ fontSize: "0.78rem" }}>
-                      Qty: {item.quantity} × ₹{item.product.price}
+                      Qty: {item.quantity} {item.unit_name || item.product.unit_name || ""} × ₹{item.product.price}
                     </div>
                   </div>
                   <div className="fw-bold small text-dark flex-shrink-0">
@@ -453,7 +494,23 @@ const OrderForm = () => {
         </div>
       </div>
       </div>
+
+      {showPaymentModal && (
+        <RazorpayTestModal
+          amount={totalPrice}
+          customerName={form.name.trim()}
+          customerPhone={form.phone.trim()}
+          initialMethod={form.payment_method}
+          onClose={() => setShowPaymentModal(false)}
+          onSuccess={async ({ method, transactionId }) => {
+            setShowPaymentModal(false);
+            await placeOrder(method, transactionId);
+          }}
+        />
+      )}
     </section>
+    <Footer />
+    </>
   );
 };
 

@@ -127,7 +127,7 @@ const OrderHistory = () => {
   return (
     <>
       <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 180px)" }}>
-        <div className="container" style={{ maxWidth: "1020px" }}>
+        <div className="container" style={{ maxWidth: "1140px" }}>
           {/* TOP HERO HEADER */}
           <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
@@ -215,7 +215,10 @@ const OrderHistory = () => {
               </p>
             </div>
           ) : (
-            <div className="d-flex flex-column gap-4">
+            <div className="row g-4 align-items-start">
+              {/* LEFT: ORDERS LIST */}
+              <div className="col-lg-8">
+                <div className="d-flex flex-column gap-4">
               {filteredOrders.map((order) => {
                 const items = order.items || [];
                 const orderTotal =
@@ -232,7 +235,7 @@ const OrderHistory = () => {
                 return (
                   <div key={order.id} className="fm-card bg-white overflow-hidden">
                     {/* ORDER HEADER */}
-                    <div className="bg-light bg-opacity-75 px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div className="bg-light bg-opacity-75 px-3 px-md-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
                       <div className="d-flex align-items-center gap-3">
                         <div
                           className="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0"
@@ -337,8 +340,8 @@ const OrderHistory = () => {
                     )}
 
                     {/* ITEMS LIST */}
-                    <div className="p-4">
-                      <div className="d-flex flex-column gap-3 mb-3">
+                    <div className="p-3 p-md-4">
+                      <div className="d-flex flex-column gap-2 mb-3">
                         {items.map((item, idx) => (
                           <div
                             key={idx}
@@ -415,6 +418,65 @@ const OrderHistory = () => {
                   </div>
                 );
               })}
+                </div>
+              </div>
+
+              {/* RIGHT: STICKY SUMMARY & QUICK LINKS */}
+              <div className="col-lg-4">
+                <div className="fm-card bg-white p-4 position-sticky" style={{ top: "90px" }}>
+                  <h5 className="fw-bold mb-3 pb-2 border-bottom">Orders Overview</h5>
+                  <div className="d-flex flex-column gap-2 small mb-3">
+                    <div className="d-flex justify-content-between text-muted">
+                      <span>Total Orders</span>
+                      <span className="fw-bold text-dark">{orders.length}</span>
+                    </div>
+                    <div className="d-flex justify-content-between text-muted">
+                      <span>Active Deliveries</span>
+                      <span className="fw-bold text-success">{activeCount}</span>
+                    </div>
+                    <div className="d-flex justify-content-between text-muted">
+                      <span>Delivered</span>
+                      <span className="fw-bold text-dark">{deliveredCount}</span>
+                    </div>
+                    <div className="d-flex justify-content-between text-muted">
+                      <span>Total Spent</span>
+                      <span className="fw-bold text-success">
+                        ₹
+                        {orders
+                          .filter((o) => (o.status_name || "Pending") !== "Cancelled")
+                          .reduce(
+                            (sum, o) =>
+                              sum +
+                              Number(
+                                o.total_amount ??
+                                  (o.items || []).reduce((s, i) => s + Number(i.price || 0), 0)
+                              ),
+                            0
+                          )
+                          .toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="d-flex flex-column gap-2 pt-2 border-top">
+                    <button
+                      type="button"
+                      className="btn btn-fm-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+                      onClick={() => navigate("/dashboard")}
+                    >
+                      <ShoppingBag size={16} />
+                      <span>Browse More Groceries</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-fm-outline w-100 py-2"
+                      onClick={() => navigate("/subscriptions")}
+                    >
+                      Manage Subscriptions
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

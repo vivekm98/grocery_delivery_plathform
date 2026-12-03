@@ -39,7 +39,7 @@ const Header = () => {
     axiosInstance
       .get("/categories/")
       .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -86,38 +86,26 @@ const Header = () => {
     navigate(q ? `/dashboard?search=${encodeURIComponent(q)}` : "/dashboard");
   };
 
-  const isActive = (path) => (location.pathname === path ? "active" : "");
+  const isActive = (path) =>
+    path === "/"
+      ? location.pathname === "/" || location.pathname === "/dashboard"
+        ? "active"
+        : ""
+      : location.pathname === path
+      ? "active"
+      : "";
 
   return (
-    <header className="bg-white sticky-top shadow-sm" style={{ zIndex: 1030 }}>
-      {/* TOP UTILITY STRIP */}
-      <div className="grocify-topbar d-none d-md-block py-1">
-        <div className="container d-flex justify-content-between align-items-center">
-          <div className="d-flex align-items-center gap-4">
-            <span className="d-inline-flex align-items-center gap-1">
-              <MapPin size={13} className="text-success" />
-              <span>Maharashtra, India</span>
-            </span>
-            <span className="d-inline-flex align-items-center gap-1">
-              <Truck size={13} className="text-success" />
-              <span>Free Delivery on all orders</span>
-            </span>
-          </div>
-          <div className="d-flex align-items-center gap-4">
-            <span className="d-inline-flex align-items-center gap-1">
-              <Phone size={13} className="text-success" />
-              <span>+91 93700 90497</span>
-            </span>
-            <span className="d-inline-flex align-items-center gap-1">
-              <Clock size={13} className="text-success" />
-              <span>Mon – Sun: 6:00 AM – 11:00 PM</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
+    <header
+      className="sticky-top shadow-sm"
+      style={{
+        zIndex: 1030,
+        background: "rgba(255, 255, 255, 0.94)",
+        backdropFilter: "blur(12px)",
+      }}
+    >
       {/* MAIN HEADER BAR */}
-      <div className="border-bottom py-2">
+      <div className="border-bottom py-2 py-md-3">
         <div className="container d-flex align-items-center justify-content-between gap-2 gap-md-3">
           {/* Brand */}
           <Link
@@ -140,19 +128,19 @@ const Header = () => {
           {/* Search + Category Select */}
           <form
             onSubmit={handleHeaderSearch}
-            className="d-none d-lg-flex align-items-center border rounded-3 overflow-hidden flex-grow-1"
-            style={{ maxWidth: "520px", background: "#f8fafc" }}
+            className="d-none d-lg-flex align-items-center border rounded-pill overflow-hidden flex-grow-1 shadow-sm"
+            style={{ maxWidth: "540px", background: "#f8fafc" }}
           >
             <input
               type="text"
-              className="form-control border-0 bg-transparent shadow-none py-2 px-3 small"
-              placeholder="Search for products, categories..."
+              className="form-control border-0 bg-transparent shadow-none py-2 ps-4 pe-2 small"
+              placeholder="Search groceries or recipes..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             <select
               className="form-select border-0 border-start bg-transparent shadow-none small text-muted"
-              style={{ width: "145px" }}
+              style={{ width: "162px" }}
               value={selectedCat}
               onChange={(e) => setSelectedCat(e.target.value)}
               aria-label="Filter category"
@@ -166,11 +154,11 @@ const Header = () => {
             </select>
             <button
               type="submit"
-              className="btn px-3 py-2 text-white rounded-0"
+              className="btn px-4 py-2 text-white rounded-pill m-1"
               style={{ background: "#14532d" }}
               aria-label="Search"
             >
-              <Search size={17} />
+              <Search size={16} />
             </button>
           </form>
 
@@ -219,6 +207,14 @@ const Header = () => {
                       >
                         <Repeat size={15} className="text-success" />
                         <span>Subscriptions</span>
+                      </Link>
+                      <Link
+                        to="/recipes"
+                        className="dropdown-item px-3 py-2 d-flex align-items-center gap-2 small fw-semibold text-dark"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <ShoppingBag size={15} className="text-success" />
+                        <span>My Recipes</span>
                       </Link>
                       <Link
                         to="/cart"
@@ -365,9 +361,8 @@ const Header = () => {
           </button>
 
           <div
-            className={`collapse navbar-collapse justify-content-between ms-lg-4 ${
-              mobileNavOpen ? "show" : ""
-            }`}
+            className={`collapse navbar-collapse justify-content-between ms-lg-4 ${mobileNavOpen ? "show" : ""
+              }`}
             id="navbarNav"
           >
             <ul className="navbar-nav align-items-lg-center gap-1 mt-3 mt-lg-0">
@@ -396,6 +391,15 @@ const Header = () => {
                   onClick={() => setMobileNavOpen(false)}
                 >
                   Subscriptions
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link ${isActive("/recipes")}`}
+                  to="/recipes"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  Recipes
                 </Link>
               </li>
               <li className="nav-item">

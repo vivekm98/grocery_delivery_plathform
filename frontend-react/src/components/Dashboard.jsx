@@ -17,6 +17,9 @@ import {
   Truck,
 } from "lucide-react";
 import Footer from "./Footer";
+import ProductCard from "./ProductCard";
+import ProductQuickViewModal from "./ProductQuickViewModal";
+import RevealOnScroll from "./RevealOnScroll";
 import { useToast } from "./ToastContext";
 import { AuthContext } from "./AuthProvider";
 import { useCart } from "./CartContext";
@@ -37,6 +40,7 @@ const Dashboard = () => {
   const [productsLoading, setProductsLoading] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [activePosterIdx, setActivePosterIdx] = useState(0);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
 
   const navigate = useNavigate();
   const productsSectionRef = useRef(null);
@@ -371,7 +375,8 @@ const Dashboard = () => {
 
       <div className="container py-4">
         {/* 2. SHOP BY CATEGORY */}
-        <section className="mb-5">
+        <RevealOnScroll>
+          <section className="mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h4 className="fw-bold text-uppercase mb-0">Shop by Category</h4>
             <span className="text-muted small">{filteredCategories.length} categories</span>
@@ -407,11 +412,13 @@ const Dashboard = () => {
               ))}
             </div>
           )}
-        </section>
+          </section>
+        </RevealOnScroll>
 
         {/* 3. SPLIT PROMO POSTER ROW (LIKE REFERENCE DESIGN) */}
         {!isFiltering && (
-          <section className="mb-5">
+          <RevealOnScroll delay={60}>
+            <section className="mb-5">
             <div className="row g-4">
               <div className="col-lg-8">
                 <div className="grocify-promo-dark p-4 p-md-5 h-100 d-flex align-items-center justify-content-between position-relative overflow-hidden">
@@ -475,11 +482,13 @@ const Dashboard = () => {
                 </div>
               </div>
             </div>
-          </section>
+            </section>
+          </RevealOnScroll>
         )}
 
         {/* 4. FULL PAGINATED CATALOG + SORT + FILTER PILLS */}
-        <section ref={productsSectionRef} className="mb-5" style={{ scrollMarginTop: "120px" }}>
+        <RevealOnScroll delay={80}>
+          <section ref={productsSectionRef} className="mb-5" style={{ scrollMarginTop: "120px" }}>
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div className="d-flex align-items-center gap-2">
               <h4 className="fw-bold text-uppercase mb-0">Fresh Groceries &amp; Deals</h4>
@@ -538,45 +547,11 @@ const Dashboard = () => {
               <div className="row g-4" style={{ opacity: productsLoading ? 0.6 : 1, transition: "opacity 0.15s" }}>
                 {products.map((product) => (
                   <div key={product.id} className="col-6 col-md-4 col-lg-3">
-                    <div
-                      className="fm-card fm-card-hover h-100 d-flex flex-column overflow-hidden position-relative bg-white"
-                      style={{ cursor: "pointer" }}
-                      onClick={() => navigate(`/product/${product.id}`)}
-                    >
-                      <span className="grocify-discount-badge">
-                        15%<br />OFF
-                      </span>
-
-                      <div className="bg-light p-3 text-center" style={{ height: "180px" }}>
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          className="h-100 w-100"
-                          style={{ objectFit: "contain" }}
-                        />
-                      </div>
-
-                      <div className="p-3 d-flex flex-column flex-grow-1">
-                        <span className="text-muted small mb-1">{product.category_name}</span>
-                        <h6 className="fw-bold mb-2 text-truncate">{product.name}</h6>
-
-                        <div className="mt-auto d-flex justify-content-between align-items-center pt-2">
-                          <div>
-                            <span className="fw-bold fs-5 text-success">₹{product.price}</span>
-                            <span className="text-muted small"> / {product.unit_name}</span>
-                          </div>
-
-                          <button
-                            className="btn btn-fm-primary btn-sm px-3 py-2 d-flex align-items-center gap-1"
-                            disabled={product.stock === 0}
-                            onClick={(e) => handleAddToCart(e, product.id, product.name)}
-                          >
-                            <Plus size={15} />
-                            <span>{product.stock === 0 ? "Out" : "Add"}</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                    <ProductCard
+                      product={product}
+                      onAddToCart={handleAddToCart}
+                      onQuickView={setQuickViewProduct}
+                    />
                   </div>
                 ))}
               </div>
@@ -609,10 +584,12 @@ const Dashboard = () => {
               )}
             </>
           )}
-        </section>
+          </section>
+        </RevealOnScroll>
 
         {/* 5. WHY CHOOSE GROCIFY? */}
-        <section className="py-4 border-top">
+        <RevealOnScroll delay={80}>
+          <section className="py-4 border-top">
           <h4 className="fw-bold text-center text-uppercase mb-4">WHY CHOOSE GROCIFY?</h4>
           <div className="row g-3">
             {[
@@ -641,10 +618,12 @@ const Dashboard = () => {
               );
             })}
           </div>
-        </section>
+          </section>
+        </RevealOnScroll>
 
         {/* 6. REVIEWS + TRUST + NEWSLETTER */}
-        <section className="py-4">
+        <RevealOnScroll delay={100}>
+          <section className="py-4">
           <div className="row g-4">
             <div className="col-md-4">
               <div className="fm-card p-4 h-100 bg-white">
@@ -699,10 +678,18 @@ const Dashboard = () => {
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        </RevealOnScroll>
       </div>
 
       <Footer />
+
+      {quickViewProduct && (
+        <ProductQuickViewModal
+          product={quickViewProduct}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
     </>
   );
 };

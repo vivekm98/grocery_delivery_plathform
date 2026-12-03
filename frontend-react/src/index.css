@@ -17,6 +17,7 @@
 
 html {
   scrollbar-gutter: stable;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -234,6 +235,73 @@ a {
   footer,
   .btn {
     display: none !important;
+  }
+}
+
+/* Smooth Scroll-Reveal Animations */
+.fm-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.fm-reveal.fm-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Product Card Upgrades */
+.fm-product-img {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fm-product-card:hover .fm-product-img {
+  transform: scale(1.07);
+}
+
+.fm-rating-pill {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.fm-rating-pill:hover {
+  transform: scale(1.06);
+  border-color: #f59e0b;
+}
+
+.fm-quickview-btn {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.fm-product-card:hover .fm-quickview-btn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 767px) {
+  .fm-quickview-btn {
+    opacity: 1;
+    transform: none;
   }
 }
 

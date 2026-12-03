@@ -1,8 +1,10 @@
 import React, { useContext, useEffect, useState } from "react";
 import axiosInstance from "./axiosInstance";
 import { useParams, useNavigate } from "react-router-dom";
-import { Search, Plus, ArrowLeft } from "lucide-react";
+import { Search, ArrowLeft } from "lucide-react";
 import Footer from "./Footer";
+import ProductCard from "./ProductCard";
+import ProductQuickViewModal from "./ProductQuickViewModal";
 import { useToast } from "./ToastContext";
 import { AuthContext } from "./AuthProvider";
 import { useCart } from "./CartContext";
@@ -13,6 +15,7 @@ const CategoryProducts = () => {
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { isLoggedIn } = useContext(AuthContext);
@@ -71,7 +74,8 @@ const CategoryProducts = () => {
 
   return (
     <>
-      <div className="container py-4">
+      <section className="fm-hero py-4" style={{ minHeight: "calc(100vh - 180px)" }}>
+        <div className="container">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div className="d-flex align-items-center gap-3">
             <button
@@ -109,55 +113,29 @@ const CategoryProducts = () => {
             No products found in this category.
           </div>
         ) : (
-          <div className="row g-3">
+          <div className="row g-4">
             {filteredProducts.map((product) => (
               <div key={product.id} className="col-6 col-md-4 col-lg-3">
-                <div
-                  className="fm-card fm-card-hover h-100 d-flex flex-column overflow-hidden"
-                  style={{ cursor: "pointer" }}
-                  onClick={() => navigate(`/product/${product.id}`)}
-                >
-                  <div className="bg-light p-3 text-center position-relative" style={{ height: "190px" }}>
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="h-100 w-100"
-                      style={{ objectFit: "contain" }}
-                    />
-                    {product.stock === 0 && (
-                      <span className="badge bg-danger position-absolute top-0 end-0 m-2 rounded-pill">
-                        Out of Stock
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="p-3 d-flex flex-column flex-grow-1">
-                    <h6 className="fw-bold mb-1 text-truncate">{product.name}</h6>
-                    <p className="text-muted small mb-3 text-truncate">{product.description}</p>
-
-                    <div className="mt-auto d-flex justify-content-between align-items-center">
-                      <div>
-                        <span className="fw-bold fs-5 text-success">₹{product.price}</span>
-                        <span className="text-muted small"> / {product.unit_name}</span>
-                      </div>
-                      <button
-                        className="btn btn-fm-primary btn-sm px-3 py-2 d-flex align-items-center gap-1"
-                        disabled={product.stock === 0}
-                        onClick={(e) => handleAddToCart(e, product.id, product.name)}
-                      >
-                        <Plus size={15} />
-                        <span>Add</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <ProductCard
+                  product={product}
+                  onAddToCart={handleAddToCart}
+                  onQuickView={setQuickViewProduct}
+                />
               </div>
             ))}
           </div>
         )}
-      </div>
+        </div>
+      </section>
 
       <Footer />
+
+      {quickViewProduct && (
+        <ProductQuickViewModal
+          product={quickViewProduct}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
     </>
   );
 };

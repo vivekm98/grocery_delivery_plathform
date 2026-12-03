@@ -17,6 +17,7 @@
 
 html {
   scrollbar-gutter: stable;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -159,17 +160,149 @@ a {
 
 /* Footer */
 .fm-footer {
-  background: #0f172a;
-  color: #cbd5e1;
+  background: #14532d;
+  color: #dcfce7;
 }
 
 .fm-footer a {
-  color: #94a3b8;
+  color: #bbf7d0;
   transition: color 0.2s;
 }
 
 .fm-footer a:hover {
-  color: #10b981;
+  color: #ffffff;
+}
+
+/* Reference-inspired Grocify Storefront Styles */
+.grocify-topbar {
+  background: #f8fafc;
+  border-bottom: 1px solid var(--fm-border);
+  font-size: 0.78rem;
+  color: var(--fm-muted);
+}
+
+.grocify-cat-btn {
+  background: #14532d;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.55rem 1.1rem;
+  transition: background 0.2s ease;
+}
+
+.grocify-cat-btn:hover {
+  background: #166534;
+  color: #fff;
+}
+
+.grocify-flash-pill {
+  background: #ecfdf5;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.35rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.grocify-discount-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #166534;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.grocify-promo-dark {
+  background: linear-gradient(125deg, #052e16 0%, #14532d 55%, #166534 100%);
+  color: #fff;
+  border-radius: 18px;
+}
+
+@media print {
+  nav,
+  footer,
+  .btn {
+    display: none !important;
+  }
+}
+
+/* Smooth Scroll-Reveal Animations */
+.fm-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.fm-reveal.fm-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Product Card Upgrades */
+.fm-product-img {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fm-product-card:hover .fm-product-img {
+  transform: scale(1.07);
+}
+
+.fm-rating-pill {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.fm-rating-pill:hover {
+  transform: scale(1.06);
+  border-color: #f59e0b;
+}
+
+.fm-quickview-btn {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.fm-product-card:hover .fm-quickview-btn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 767px) {
+  .fm-quickview-btn {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Toast Notification */

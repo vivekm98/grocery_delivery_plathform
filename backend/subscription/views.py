@@ -12,7 +12,11 @@ class SubscriptionListView(generics.ListCreateAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False) or not self.request.user.is_authenticated:
             return Subscription.objects.none()
-        return Subscription.objects.filter(user=self.request.user)
+        return (
+            Subscription.objects.filter(user=self.request.user)
+            .prefetch_related("items__product__unit", "items__product__category")
+            .order_by("-id")
+        )
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
@@ -25,4 +29,8 @@ class SubscriptionRetrieveView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False) or not self.request.user.is_authenticated:
             return Subscription.objects.none()
-        return Subscription.objects.filter(user=self.request.user)
+        return (
+            Subscription.objects.filter(user=self.request.user)
+            .prefetch_related("items__product__unit", "items__product__category")
+            .order_by("-id")
+        )

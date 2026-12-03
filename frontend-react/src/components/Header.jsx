@@ -1,6 +1,21 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ShoppingBag, ShoppingCart, Package, LogOut, Home, Store, User } from "lucide-react";
+import {
+  ChevronDown,
+  Clock,
+  LayoutGrid,
+  LogOut,
+  MapPin,
+  Package,
+  Phone,
+  Repeat,
+  Search,
+  ShoppingBag,
+  ShoppingCart,
+  Truck,
+  User,
+  Zap,
+} from "lucide-react";
 import { AuthContext } from "./AuthProvider";
 import { useCart } from "./CartContext";
 import axiosInstance from "./axiosInstance";
@@ -9,14 +24,31 @@ const Header = () => {
   const { isLoggedIn, setIsLoggedIn } = useContext(AuthContext);
   const { cartCount } = useCart();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCat, setSelectedCat] = useState("all");
+
   const accountRef = useRef(null);
+  const catRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    axiosInstance
+      .get("/categories/")
+      .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (accountRef.current && !accountRef.current.contains(e.target)) {
         setAccountOpen(false);
+      }
+      if (catRef.current && !catRef.current.contains(e.target)) {
+        setCatOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -25,6 +57,8 @@ const Header = () => {
 
   useEffect(() => {
     setAccountOpen(false);
+    setCatOpen(false);
+    setMobileNavOpen(false);
   }, [location.pathname]);
 
   const logout = async () => {
@@ -42,103 +76,134 @@ const Header = () => {
     navigate("/login");
   };
 
+  const handleHeaderSearch = (e) => {
+    e.preventDefault();
+    const q = searchTerm.trim();
+    if (selectedCat !== "all" && !q) {
+      navigate(`/category/${selectedCat}`);
+      return;
+    }
+    navigate(q ? `/dashboard?search=${encodeURIComponent(q)}` : "/dashboard");
+  };
+
   const isActive = (path) => (location.pathname === path ? "active" : "");
 
   return (
-    <nav className="navbar navbar-expand-lg fm-navbar py-2">
-      <div className="container">
-        {/* Brand */}
-        <Link
-          className="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark"
-          to={isLoggedIn ? "/dashboard" : "/"}
-        >
-          <span className="fm-brand-icon">
-            <ShoppingBag size={20} />
-          </span>
-          <span style={{ letterSpacing: "-0.5px", fontSize: "1.25rem" }}>
-            Groc<span style={{ color: "var(--fm-primary)" }}>ify</span>
-          </span>
-        </Link>
+    <header className="bg-white sticky-top shadow-sm" style={{ zIndex: 1030 }}>
+      {/* TOP UTILITY STRIP */}
+      <div className="grocify-topbar d-none d-md-block py-1">
+        <div className="container d-flex justify-content-between align-items-center">
+          <div className="d-flex align-items-center gap-4">
+            <span className="d-inline-flex align-items-center gap-1">
+              <MapPin size={13} className="text-success" />
+              <span>Maharashtra, India</span>
+            </span>
+            <span className="d-inline-flex align-items-center gap-1">
+              <Truck size={13} className="text-success" />
+              <span>Free Delivery on all orders</span>
+            </span>
+          </div>
+          <div className="d-flex align-items-center gap-4">
+            <span className="d-inline-flex align-items-center gap-1">
+              <Phone size={13} className="text-success" />
+              <span>+91 93700 90497</span>
+            </span>
+            <span className="d-inline-flex align-items-center gap-1">
+              <Clock size={13} className="text-success" />
+              <span>Mon – Sun: 6:00 AM – 11:00 PM</span>
+            </span>
+          </div>
+        </div>
+      </div>
 
-        {/* Mobile toggle */}
-        <button
-          className="navbar-toggler border-0 shadow-none"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarNav"
-          aria-controls="navbarNav"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
-        >
-          <span className="navbar-toggler-icon"></span>
-        </button>
+      {/* MAIN HEADER BAR */}
+      <div className="border-bottom py-2">
+        <div className="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+          {/* Brand */}
+          <Link
+            className="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark"
+            to="/"
+          >
+            <span className="fm-brand-icon">
+              <ShoppingBag size={20} />
+            </span>
+            <div>
+              <div style={{ letterSpacing: "-0.5px", fontSize: "1.3rem", lineHeight: 1 }}>
+                Groc<span style={{ color: "#166534" }}>ify</span>
+              </div>
+              <div className="text-muted fw-normal" style={{ fontSize: "0.68rem" }}>
+                Fresh. Quality. Everyday.
+              </div>
+            </div>
+          </Link>
 
-        {/* Nav links */}
-        <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
-          <ul className="navbar-nav align-items-lg-center gap-1 mt-3 mt-lg-0">
-            {!isLoggedIn && (
-              <li className="nav-item">
-                <Link
-                  className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/")}`}
-                  to="/"
-                >
-                  <Home size={16} />
-                  <span>Home</span>
-                </Link>
-              </li>
-            )}
+          {/* Search + Category Select */}
+          <form
+            onSubmit={handleHeaderSearch}
+            className="d-none d-lg-flex align-items-center border rounded-3 overflow-hidden flex-grow-1"
+            style={{ maxWidth: "520px", background: "#f8fafc" }}
+          >
+            <input
+              type="text"
+              className="form-control border-0 bg-transparent shadow-none py-2 px-3 small"
+              placeholder="Search for products, categories..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <select
+              className="form-select border-0 border-start bg-transparent shadow-none small text-muted"
+              style={{ width: "145px" }}
+              value={selectedCat}
+              onChange={(e) => setSelectedCat(e.target.value)}
+              aria-label="Filter category"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="btn px-3 py-2 text-white rounded-0"
+              style={{ background: "#14532d" }}
+              aria-label="Search"
+            >
+              <Search size={17} />
+            </button>
+          </form>
 
-            <li className="nav-item">
-              <Link
-                className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/dashboard")}`}
-                to="/dashboard"
-              >
-                <Store size={16} />
-                <span>Shop</span>
-              </Link>
-            </li>
-
-            <li className="nav-item">
-              <Link
-                className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/cart")}`}
-                to="/cart"
-              >
-                <ShoppingCart size={16} />
-                <span>Cart</span>
-                {isLoggedIn && cartCount > 0 && (
-                  <span className="badge bg-success rounded-pill ms-1">{cartCount}</span>
-                )}
-              </Link>
-            </li>
-            <li className="nav-item">
-              <Link
-                className={`nav-link fm-nav-link d-flex align-items-center gap-1 ${isActive("/orders")}`}
-                to="/orders"
-              >
-                <Package size={16} />
-                <span>Orders</span>
-              </Link>
-            </li>
-
-            <li className="nav-item ms-lg-2 mt-2 mt-lg-0 d-flex gap-2 position-relative" ref={accountRef}>
+          {/* Account & Cart Actions */}
+          <div className="d-flex align-items-center gap-2">
+            <div className="position-relative" ref={accountRef}>
               {isLoggedIn ? (
                 <>
                   <button
                     type="button"
-                    className="btn btn-light border rounded-circle d-inline-flex align-items-center justify-content-center"
-                    style={{ width: 40, height: 40 }}
+                    className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 small fw-semibold"
                     aria-label="Account menu"
                     aria-expanded={accountOpen}
                     onClick={() => setAccountOpen((prev) => !prev)}
                   >
-                    <User size={18} className="text-success" />
+                    <User size={17} className="text-success" />
+                    <span className="d-none d-sm-inline">My Account</span>
+                    <ChevronDown size={14} className="text-muted" />
                   </button>
 
                   {accountOpen && (
                     <div
                       className="fm-card position-absolute end-0 mt-2 py-2 shadow-lg"
-                      style={{ top: "100%", minWidth: "180px", zIndex: 1050 }}
+                      style={{ top: "100%", minWidth: "190px", zIndex: 1050 }}
                     >
+                      <Link
+                        to="/profile"
+                        className="dropdown-item px-3 py-2 d-flex align-items-center gap-2 small fw-semibold text-dark"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <User size={15} className="text-success" />
+                        <span>My Profile</span>
+                      </Link>
                       <Link
                         to="/orders"
                         className="dropdown-item px-3 py-2 d-flex align-items-center gap-2 small fw-semibold text-dark"
@@ -146,6 +211,14 @@ const Header = () => {
                       >
                         <Package size={15} className="text-success" />
                         <span>My Orders</span>
+                      </Link>
+                      <Link
+                        to="/subscriptions"
+                        className="dropdown-item px-3 py-2 d-flex align-items-center gap-2 small fw-semibold text-dark"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <Repeat size={15} className="text-success" />
+                        <span>Subscriptions</span>
                       </Link>
                       <Link
                         to="/cart"
@@ -171,20 +244,176 @@ const Header = () => {
                   )}
                 </>
               ) : (
-                <>
-                  <Link className="btn btn-fm-outline py-2 px-3" to="/login">
-                    Login
+                <div className="d-flex align-items-center gap-2">
+                  <Link
+                    to="/login"
+                    className="btn btn-light border rounded-pill px-3 py-2 small fw-semibold d-inline-flex align-items-center gap-1"
+                  >
+                    <User size={15} className="text-success" />
+                    <span>Sign In</span>
                   </Link>
-                  <Link className="btn btn-fm-primary py-2 px-3" to="/register">
-                    Get Started
+                  <Link
+                    to="/register"
+                    className="btn text-white rounded-pill px-3 py-2 small fw-semibold d-none d-sm-inline-flex"
+                    style={{ background: "#14532d" }}
+                  >
+                    Register
                   </Link>
-                </>
+                </div>
               )}
-            </li>
-          </ul>
+            </div>
+
+            <Link
+              to="/cart"
+              className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 small fw-semibold position-relative"
+            >
+              <ShoppingCart size={17} className="text-success" />
+              <span className="d-none d-sm-inline">My Cart</span>
+              <span
+                className="badge rounded-pill text-white"
+                style={{ background: "#166534", fontSize: "0.72rem" }}
+              >
+                {isLoggedIn ? cartCount : 0}
+              </span>
+            </Link>
+          </div>
         </div>
       </div>
-    </nav>
+
+      {/* NAVIGATION STRIP */}
+      <nav className="navbar navbar-expand-lg py-2 border-bottom bg-white">
+        <div className="container">
+          {/* Shop by Categories Dropdown */}
+          <div className="position-relative" ref={catRef}>
+            <button
+              type="button"
+              className="grocify-cat-btn d-inline-flex align-items-center gap-2"
+              onClick={() => setCatOpen((prev) => !prev)}
+            >
+              <LayoutGrid size={16} />
+              <span>Shop by Categories</span>
+              <ChevronDown size={15} />
+            </button>
+
+            {catOpen && (
+              <div
+                className="fm-card position-absolute start-0 mt-2 py-2 shadow-lg"
+                style={{ top: "100%", minWidth: "230px", zIndex: 1050 }}
+              >
+                <Link
+                  to="/dashboard"
+                  className="dropdown-item px-3 py-2 small fw-semibold text-dark"
+                  onClick={() => setCatOpen(false)}
+                >
+                  All Groceries
+                </Link>
+                <hr className="my-1" />
+                {categories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/category/${cat.id}`}
+                    className="dropdown-item px-3 py-2 small text-dark d-flex align-items-center gap-2"
+                    onClick={() => setCatOpen(false)}
+                  >
+                    <img
+                      src={cat.image}
+                      alt={cat.name}
+                      className="rounded-circle bg-light"
+                      style={{ width: 22, height: 22, objectFit: "cover" }}
+                    />
+                    <span>{cat.name}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            className="navbar-toggler border-0 shadow-none"
+            type="button"
+            aria-controls="navbarNav"
+            aria-expanded={mobileNavOpen}
+            aria-label="Toggle navigation"
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+          >
+            <span className="navbar-toggler-icon"></span>
+          </button>
+
+          <div
+            className={`collapse navbar-collapse justify-content-between ms-lg-4 ${
+              mobileNavOpen ? "show" : ""
+            }`}
+            id="navbarNav"
+          >
+            <ul className="navbar-nav align-items-lg-center gap-1 mt-3 mt-lg-0">
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link ${isActive("/")}`}
+                  to="/"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  Shop
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link ${isActive("/orders")}`}
+                  to="/orders"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  Orders
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link ${isActive("/subscriptions")}`}
+                  to="/subscriptions"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  Subscriptions
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link ${isActive("/support")}`}
+                  to="/support"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  Support
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link ${isActive("/contact")}`}
+                  to="/contact"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  Contact Us
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link fm-nav-link ${isActive("/privacy-policy")}`}
+                  to="/privacy-policy"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  Privacy Policy
+                </Link>
+              </li>
+            </ul>
+
+            <Link
+              to="/dashboard"
+              className="grocify-flash-pill mt-2 mt-lg-0"
+              onClick={() => setMobileNavOpen(false)}
+            >
+              <Zap size={14} />
+              <span>FLASH DEALS</span>
+            </Link>
+          </div>
+        </div>
+      </nav>
+    </header>
   );
 };
 

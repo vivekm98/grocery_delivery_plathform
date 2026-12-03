@@ -16,6 +16,7 @@ urlpatterns = [
     # Products
     path('products/', views.ProductListView.as_view(), name='product-list'),
     path('products/<int:pk>/', views.ProductRetrieView.as_view(), name='product-detail'),
+    path('products/<int:pk>/reviews/', views.ProductReviewListCreateView.as_view(), name='product-reviews'),
 ]
 
 

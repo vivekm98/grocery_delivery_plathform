@@ -40,6 +40,10 @@ class CategoryListView(generics.ListCreateAPIView):
         cache.set(cache_key, response.data, timeout=60 * 15)
         return response
 
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.delete("categories_list")
+
 
 class CategoryRetrieveView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Category.objects.all()
@@ -50,16 +54,36 @@ class CategoryRetrieveView(generics.RetrieveUpdateDestroyAPIView):
             return [AllowAny()]
         return [IsAdminUser()]
 
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.delete("categories_list")
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.delete("categories_list")
+
 
 class Posterview(generics.ListCreateAPIView):
-    queryset = Poster.objects.all()
+    queryset = Poster.objects.all().order_by("id")
     serializer_class = PosterSerializer
-    permission_classes = [IsAdminUser]
 
     def get_permissions(self):
         if self.request.method == "GET":
             return [AllowAny()]
         return [IsAdminUser()]
+
+    def list(self, request, *args, **kwargs):
+        cache_key = "posters_list"
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=60 * 15)
+        return response
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.delete("posters_list")
 
 
 class UnitListView(generics.ListCreateAPIView):
@@ -101,6 +125,12 @@ class ProductListView(generics.ListCreateAPIView):
         return response
 
 
+    def perform_create(self, serializer):
+        serializer.save()
+        version = cache.get("products_cache_version", 1)
+        cache.set("products_cache_version", version + 1)
+
+
 class ProductRetrieView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
@@ -109,6 +139,16 @@ class ProductRetrieView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method == "GET":
             return [AllowAny()]
         return [IsAdminUser()]
+
+    def perform_update(self, serializer):
+        serializer.save()
+        version = cache.get("products_cache_version", 1)
+        cache.set("products_cache_version", version + 1)
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        version = cache.get("products_cache_version", 1)
+        cache.set("products_cache_version", version + 1)
 
 
 class ProductReviewListCreateView(generics.ListCreateAPIView):

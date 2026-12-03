@@ -1,22 +1,26 @@
 from django.core.cache import cache
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, generics
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework import filters, generics, status
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 from .filters import ProductFilter
-from .models import Category, Poster, Product, Unit
+from .models import Category, Poster, Product, ProductReview, Unit
 from .serializers import (
     CategorySerializer,
     PosterSerializer,
+    ProductReviewSerializer,
     ProductSerializer,
     UnitSerializer,
 )
+
 
 class ProductPagination(PageNumberPagination):
     page_size = 16
     page_size_query_param = "page_size"
     max_page_size = 50
+
 
 class CategoryListView(generics.ListCreateAPIView):
     queryset = Category.objects.all()
@@ -105,3 +109,34 @@ class ProductRetrieView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method == "GET":
             return [AllowAny()]
         return [IsAdminUser()]
+
+
+class ProductReviewListCreateView(generics.ListCreateAPIView):
+    serializer_class = ProductReviewSerializer
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        return ProductReview.objects.filter(product_id=self.kwargs["pk"]).select_related("user")
+
+    def create(self, request, *args, **kwargs):
+        product = get_object_or_404(Product, pk=self.kwargs["pk"])
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        review, created = ProductReview.objects.update_or_create(
+            product=product,
+            user=request.user,
+            defaults={
+                "rating": serializer.validated_data["rating"],
+                "comment": serializer.validated_data["comment"],
+            },
+        )
+        version = cache.get("products_cache_version", 1)
+        cache.set("products_cache_version", version + 1)
+        return Response(
+            ProductReviewSerializer(review).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )

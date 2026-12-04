@@ -4,6 +4,7 @@ import {
   BookmarkPlus,
   Bot,
   ChefHat,
+  HelpCircle,
   MessageCircle,
   Package,
   Plus,
@@ -21,10 +22,34 @@ import { AuthContext } from "./AuthProvider";
 import { useCart } from "./CartContext";
 import { useToast } from "./ToastContext";
 
+const CAPABILITY_EXAMPLES = [
+  {
+    title: "Find Recipes & Ingredients",
+    prompt: "I want to make masala chai",
+    icon: ChefHat,
+  },
+  {
+    title: "Add Groceries to Cart",
+    prompt: "Add 2 tomato",
+    icon: ShoppingCart,
+  },
+  {
+    title: "Check Cart & Track Orders",
+    prompt: "Track my order",
+    icon: Package,
+  },
+  {
+    title: "Cook & Subscribe Ingredients",
+    prompt: "How to make paneer butter masala",
+    icon: Repeat,
+  },
+];
+
 const INITIAL_MESSAGE = {
   id: "welcome",
   sender: "bot",
-  text: "Hi! I'm your Grocify AI Assistant. Ask for a recipe (like \"I want to make masala chai\"), add groceries (\"add 2 tomato\"), or check your cart & orders!",
+  text: "Hi! I'm your Grocify AI Assistant. Tap an example below or type what you need:",
+  capabilities: true,
 };
 
 const ChatbotWidget = () => {
@@ -299,21 +324,10 @@ const ChatbotWidget = () => {
   };
 
   return (
-    <div
-      className="position-fixed bottom-0 end-0 p-3 p-sm-4"
-      style={{ zIndex: 1090 }}
-    >
+    <div className="fm-chatbot-wrap">
       {/* CHAT POP-UP WINDOW */}
       {open && (
-        <div
-          className="fm-card bg-white shadow-lg overflow-hidden d-flex flex-column mb-3"
-          style={{
-            width: "min(390px, calc(100vw - 24px))",
-            height: "min(540px, calc(100vh - 105px))",
-            border: "1px solid #bbf7d0",
-            overscrollBehavior: "contain",
-          }}
-        >
+        <div className="fm-card fm-chatbot-window bg-white shadow-lg overflow-hidden d-flex flex-column mb-3">
           {/* CHAT HEADER */}
           <div
             className="px-3 py-3 text-white d-flex align-items-center justify-content-between"
@@ -340,6 +354,20 @@ const ChatbotWidget = () => {
             </div>
 
             <div className="d-flex align-items-center gap-1">
+              <button
+                type="button"
+                className="btn btn-sm text-white p-1 opacity-75"
+                title="What can I do?"
+                aria-label="Assistant guide"
+                onClick={() =>
+                  pushBotMessage({
+                    text: "Here's what I can help you with — tap any option to try:",
+                    capabilities: true,
+                  })
+                }
+              >
+                <HelpCircle size={16} />
+              </button>
               {messages.length > 1 && (
                 <button
                   type="button"
@@ -426,6 +454,38 @@ const ChatbotWidget = () => {
                   >
                     {msg.text}
                   </div>
+
+                  {/* CAPABILITIES GUIDE CARD */}
+                  {msg.capabilities && (
+                    <div className="w-100 bg-white border rounded-3 p-2 mt-2 shadow-sm d-flex flex-column gap-1">
+                      {CAPABILITY_EXAMPLES.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <button
+                            key={item.title}
+                            type="button"
+                            className="btn btn-sm btn-light border-0 text-start p-2 rounded-3 d-flex align-items-center gap-2"
+                            onClick={() => handleUserQuery(item.prompt)}
+                          >
+                            <div
+                              className="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0"
+                              style={{ width: 28, height: 28 }}
+                            >
+                              <Icon size={13} />
+                            </div>
+                            <div className="flex-grow-1 min-w-0">
+                              <div className="fw-semibold text-dark" style={{ fontSize: "0.75rem" }}>
+                                {item.title}
+                              </div>
+                              <div className="text-muted text-truncate" style={{ fontSize: "0.7rem" }}>
+                                &ldquo;{item.prompt}&rdquo;
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* RECIPE STEPS CARD */}
                   {msg.steps && msg.steps.length > 0 && (
@@ -632,7 +692,7 @@ const ChatbotWidget = () => {
       )}
 
       {/* FLOATING LAUNCHER BUTTON */}
-      <div className="d-flex justify-content-end">
+      <div className={`justify-content-end ${open ? "d-none d-sm-flex" : "d-flex"}`}>
         <button
           type="button"
           className="btn btn-fm-primary rounded-circle shadow-lg d-inline-flex align-items-center justify-content-center"

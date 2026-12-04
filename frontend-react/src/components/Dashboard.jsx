@@ -612,7 +612,7 @@ const Dashboard = () => {
                 { icon: Leaf, title: "Best Quality", desc: "Handpicked fresh fruits, veggies & daily groceries." },
                 { icon: BadgePercent, title: "Affordable Prices", desc: "Daily deals & transparent pricing on all items." },
                 { icon: Truck, title: "Fast Delivery", desc: "15-minute doorstep delivery from 6 AM to 11 PM." },
-                { icon: Lock, title: "100% Secure", desc: "JWT-protected accounts & safe checkout flow." },
+                { icon: Lock, title: "100% Secure", desc: "Protected accounts & safe, reliable checkout." },
                 { icon: CheckCircle2, title: "Easy Returns", desc: "Instant order cancellation while Pending." },
               ].map((item) => {
                 const Icon = item.icon;

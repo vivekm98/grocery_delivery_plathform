@@ -86,7 +86,14 @@ const Index = () => {
                 FRESHNESS YOU CAN TRUST
               </div>
 
-              <h1 className="display-4 fw-bold mb-3" style={{ letterSpacing: "-1.5px", lineHeight: 1.08 }}>
+              <h1
+                className="fw-bold mb-3"
+                style={{
+                  fontSize: "clamp(1.95rem, 4.5vw, 3.25rem)",
+                  letterSpacing: "-1.2px",
+                  lineHeight: 1.08,
+                }}
+              >
                 Fresh Groceries,{" "}
                 <span className="d-block" style={{ color: "#166534" }}>
                   Better Living
@@ -366,7 +373,7 @@ const Index = () => {
               { icon: Leaf, title: "Best Quality", desc: "Handpicked fresh fruits, veggies & daily groceries." },
               { icon: BadgePercent, title: "Affordable Prices", desc: "Daily deals & transparent pricing on all items." },
               { icon: Truck, title: "Fast Delivery", desc: "15-minute doorstep delivery from 6 AM to 11 PM." },
-              { icon: Lock, title: "100% Secure", desc: "JWT-protected accounts & safe checkout flow." },
+              { icon: Lock, title: "100% Secure", desc: "Protected accounts & safe, reliable checkout." },
               { icon: CheckCircle2, title: "Easy Returns", desc: "Instant order cancellation while Pending." },
             ].map((item) => {
               const Icon = item.icon;

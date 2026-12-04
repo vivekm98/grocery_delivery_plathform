@@ -41,7 +41,7 @@ const LegalInfo = () => {
                 <span>3. Security &amp; Authentication</span>
               </h5>
               <p className="text-muted small mb-0">
-                Grocify uses industry-standard JWT authentication with rotating refresh tokens, password hashing, HTTPS transport encryption, and strict user-level access controls so only you can view your cart, profile, and orders.
+                Grocify protects your account with encrypted connections and strict privacy controls so only you can view your cart, profile, and orders.
               </p>
             </div>
 

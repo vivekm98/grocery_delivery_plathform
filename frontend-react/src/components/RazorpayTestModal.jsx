@@ -445,7 +445,7 @@ const RazorpayTestModal = ({
               <div className="d-flex justify-content-center align-items-center mt-3 pt-2 border-top small text-muted">
                 <span className="d-inline-flex align-items-center gap-1" style={{ fontSize: "0.72rem" }}>
                   <ShieldCheck size={13} className="text-success" />
-                  256-bit SSL Encrypted • PCI-DSS Compliant
+                  100% Safe &amp; Encrypted Payments
                 </span>
               </div>
             </form>

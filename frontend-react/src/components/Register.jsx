@@ -168,7 +168,7 @@ const Register = () => {
               <Leaf size={13} className="text-success" /> 100% Farm Fresh
             </span>
             <span className="d-inline-flex align-items-center gap-1">
-              <ShieldCheck size={13} className="text-success" /> JWT Secure
+              <ShieldCheck size={13} className="text-success" /> Safe &amp; Private Account
             </span>
           </div>
         </div>

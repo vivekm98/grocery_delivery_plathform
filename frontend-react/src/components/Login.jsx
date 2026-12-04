@@ -157,7 +157,7 @@ const Login = () => {
               <Truck size={13} className="text-success" /> Free Shipping
             </span>
             <span className="d-inline-flex align-items-center gap-1">
-              <ShieldCheck size={13} className="text-success" /> JWT Secure
+              <ShieldCheck size={13} className="text-success" /> Safe &amp; Private Login
             </span>
           </div>
         </div>

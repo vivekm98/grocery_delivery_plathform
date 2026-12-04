@@ -28,7 +28,6 @@ const Header = () => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [categories, setCategories] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCat, setSelectedCat] = useState("all");
 
   const accountRef = useRef(null);
   const catRef = useRef(null);
@@ -52,7 +51,11 @@ const Header = () => {
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
   }, []);
 
   useEffect(() => {
@@ -79,10 +82,6 @@ const Header = () => {
   const handleHeaderSearch = (e) => {
     e.preventDefault();
     const q = searchTerm.trim();
-    if (selectedCat !== "all" && !q) {
-      navigate(`/category/${selectedCat}`);
-      return;
-    }
     navigate(q ? `/dashboard?search=${encodeURIComponent(q)}` : "/dashboard");
   };
 
@@ -109,27 +108,27 @@ const Header = () => {
         <div className="container d-flex align-items-center justify-content-between gap-2 gap-md-3">
           {/* Brand */}
           <Link
-            className="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark"
+            className="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark me-0 flex-shrink-0"
             to="/"
           >
             <span className="fm-brand-icon">
               <ShoppingBag size={20} />
             </span>
             <div>
-              <div style={{ letterSpacing: "-0.5px", fontSize: "1.3rem", lineHeight: 1 }}>
+              <div style={{ letterSpacing: "-0.5px", fontSize: "1.25rem", lineHeight: 1 }}>
                 Groc<span style={{ color: "#166534" }}>ify</span>
               </div>
-              <div className="text-muted fw-normal" style={{ fontSize: "0.68rem" }}>
+              <div className="text-muted fw-normal d-none d-sm-block" style={{ fontSize: "0.68rem" }}>
                 Fresh. Quality. Everyday.
               </div>
             </div>
           </Link>
 
-          {/* Search + Category Select */}
+          {/* Search Bar */}
           <form
             onSubmit={handleHeaderSearch}
             className="d-none d-lg-flex align-items-center border rounded-pill overflow-hidden flex-grow-1 shadow-sm"
-            style={{ maxWidth: "540px", background: "#f8fafc" }}
+            style={{ maxWidth: "480px", background: "#f8fafc" }}
           >
             <input
               type="text"
@@ -138,20 +137,6 @@ const Header = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <select
-              className="form-select border-0 border-start bg-transparent shadow-none small text-muted"
-              style={{ width: "162px" }}
-              value={selectedCat}
-              onChange={(e) => setSelectedCat(e.target.value)}
-              aria-label="Filter category"
-            >
-              <option value="all">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
             <button
               type="submit"
               className="btn px-4 py-2 text-white rounded-pill m-1"
@@ -163,13 +148,13 @@ const Header = () => {
           </form>
 
           {/* Account & Cart Actions */}
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
             <div className="position-relative" ref={accountRef}>
               {isLoggedIn ? (
                 <>
                   <button
                     type="button"
-                    className="btn btn-light border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 small fw-semibold"
+                    className="btn btn-light border rounded-pill px-2 px-sm-3 py-2 d-inline-flex align-items-center gap-1 gap-sm-2 small fw-semibold text-nowrap"
                     aria-label="Account menu"
                     aria-expanded={accountOpen}
                     onClick={() => setAccountOpen((prev) => !prev)}
@@ -182,7 +167,7 @@ const Header = () => {
                   {accountOpen && (
                     <div
                       className="fm-card position-absolute end-0 mt-2 py-2 shadow-lg"
-                      style={{ top: "100%", minWidth: "190px", zIndex: 1050 }}
+                      style={{ top: "100%", minWidth: "190px", maxWidth: "calc(100vw - 24px)", zIndex: 1050 }}
                     >
                       <Link
                         to="/profile"
@@ -243,14 +228,14 @@ const Header = () => {
                 <div className="d-flex align-items-center gap-2">
                   <Link
                     to="/login"
-                    className="btn btn-light border rounded-pill px-3 py-2 small fw-semibold d-inline-flex align-items-center gap-1"
+                    className="btn btn-light border rounded-pill px-2 px-sm-3 py-2 small fw-semibold d-inline-flex align-items-center gap-1 text-nowrap"
                   >
                     <User size={15} className="text-success" />
                     <span>Sign In</span>
                   </Link>
                   <Link
                     to="/register"
-                    className="btn text-white rounded-pill px-3 py-2 small fw-semibold d-none d-sm-inline-flex"
+                    className="btn text-white rounded-pill px-3 py-2 small fw-semibold d-none d-sm-inline-flex text-nowrap"
                     style={{ background: "#14532d" }}
                   >
                     Register
@@ -261,7 +246,7 @@ const Header = () => {
 
             <Link
               to="/cart"
-              className="btn btn-light border rounded-pill px-2 px-sm-3 py-2 d-inline-flex align-items-center gap-1 gap-sm-2 small fw-semibold position-relative"
+              className="btn btn-light border rounded-pill px-2 px-sm-3 py-2 d-inline-flex align-items-center gap-1 gap-sm-2 small fw-semibold position-relative text-nowrap"
             >
               <ShoppingCart size={17} className="text-success" />
               <span className="d-none d-sm-inline">My Cart</span>
@@ -413,11 +398,20 @@ const Header = () => {
               </li>
               <li className="nav-item">
                 <Link
+                  className={`nav-link fm-nav-link ${isActive("/about")}`}
+                  to="/about"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  About
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
                   className={`nav-link fm-nav-link ${isActive("/contact")}`}
                   to="/contact"
                   onClick={() => setMobileNavOpen(false)}
                 >
-                  Contact Us
+                  Contact
                 </Link>
               </li>
               <li className="nav-item">

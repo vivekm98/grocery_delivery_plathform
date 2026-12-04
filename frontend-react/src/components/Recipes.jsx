@@ -179,7 +179,7 @@ const Recipes = () => {
   return (
     <>
       <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 180px)" }}>
-        <div className="container" style={{ maxWidth: "1140px" }}>
+        <div className="container">
           <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
               <div className="fm-pill-badge mb-2">

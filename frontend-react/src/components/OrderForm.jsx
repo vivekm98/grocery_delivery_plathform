@@ -214,7 +214,7 @@ const OrderForm = () => {
   return (
     <>
       <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 180px)" }}>
-        <div className="container" style={{ maxWidth: "1120px" }}>
+        <div className="container">
         {/* TOP HERO BAR */}
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div>

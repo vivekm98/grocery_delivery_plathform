@@ -216,7 +216,7 @@ const ProductDetail = () => {
   return (
     <>
       <section className="fm-hero py-4">
-        <div className="container" style={{ maxWidth: "1080px" }}>
+        <div className="container">
           {/* BREADCRUMB + BACK */}
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
             <nav aria-label="breadcrumb" className="small">

@@ -78,7 +78,7 @@ const Support = () => {
   return (
     <>
       <section className="fm-hero py-5">
-      <div className="container" style={{ maxWidth: "1050px" }}>
+      <div className="container">
         {/* HEADER */}
         <div className="text-center mb-5">
           <div className="fm-pill-badge mb-3">

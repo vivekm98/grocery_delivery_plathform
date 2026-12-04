@@ -331,6 +331,56 @@ a {
   }
 }
 
+@media (min-width: 1200px) {
+  .container {
+    max-width: 94%;
+  }
+}
+
+@media (min-width: 1500px) {
+  .container {
+    max-width: 1420px;
+  }
+}
+
+/* Chatbot Mobile & Desktop Layout */
+.fm-chatbot-wrap {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1090;
+}
+
+.fm-chatbot-window {
+  width: 390px;
+  height: min(540px, calc(100vh - 115px));
+  border: 1px solid #bbf7d0;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 575.98px) {
+  .fm-chatbot-wrap {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
+  .fm-chatbot-wrap > * {
+    pointer-events: auto;
+  }
+
+  .fm-chatbot-window {
+    width: 100%;
+    max-width: 100%;
+    height: min(78dvh, 560px);
+    margin-bottom: 0 !important;
+  }
+}
+
 /* Toast Notification */
 .fm-toast-container {
   position: fixed;

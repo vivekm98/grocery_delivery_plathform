@@ -127,7 +127,7 @@ const OrderHistory = () => {
   return (
     <>
       <section className="fm-hero py-5" style={{ minHeight: "calc(100vh - 180px)" }}>
-        <div className="container" style={{ maxWidth: "1140px" }}>
+        <div className="container">
           {/* TOP HERO HEADER */}
           <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
@@ -539,7 +539,8 @@ const OrderHistory = () => {
                   </div>
                 </div>
 
-                <table className="table table-sm align-middle mb-3">
+                <div className="table-responsive mb-3">
+                <table className="table table-sm align-middle mb-0">
                   <thead className="table-light small">
                     <tr>
                       <th>Item</th>
@@ -563,6 +564,7 @@ const OrderHistory = () => {
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 <div className="border-top pt-3 small">
                   <div className="d-flex justify-content-between text-muted mb-1">

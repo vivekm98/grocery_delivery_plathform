@@ -93,7 +93,7 @@ const CategoryProducts = () => {
             </div>
           </div>
 
-          <div className="fm-search-wrap d-flex align-items-center gap-2" style={{ minWidth: "280px" }}>
+          <div className="fm-search-wrap d-flex align-items-center gap-2" style={{ width: "100%", maxWidth: "340px" }}>
             <Search size={18} className="text-muted" />
             <input
               type="text"

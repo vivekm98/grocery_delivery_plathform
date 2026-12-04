@@ -67,6 +67,12 @@ const ChatbotWidget = () => {
   const bottomRef = useRef(null);
 
   useEffect(() => {
+    const handleOpenEvent = () => setOpen(true);
+    window.addEventListener("grocify:open-chat", handleOpenEvent);
+    return () => window.removeEventListener("grocify:open-chat", handleOpenEvent);
+  }, []);
+
+  useEffect(() => {
     if (open && bottomRef.current) {
       bottomRef.current.scrollIntoView({ behavior: "smooth" });
     }
@@ -508,7 +514,10 @@ const ChatbotWidget = () => {
                   {msg.products && msg.products.length > 0 && (
                     <div className="w-100 d-flex flex-column gap-2 mt-2">
                       {msg.products.map((prod) => {
-                        const qty = Math.max(1, prod.suggested_quantity || 1);
+                        const qty =
+                          prod.stock > 0
+                            ? Math.min(prod.stock, Math.max(1, prod.suggested_quantity || 1))
+                            : 1;
                         return (
                           <div
                             key={prod.id}
@@ -692,7 +701,18 @@ const ChatbotWidget = () => {
       )}
 
       {/* FLOATING LAUNCHER BUTTON */}
-      <div className={`justify-content-end ${open ? "d-none d-sm-flex" : "d-flex"}`}>
+      <div className={`align-items-center justify-content-end gap-2 ${open ? "d-none d-sm-flex" : "d-flex"}`}>
+        {!open && (
+          <button
+            type="button"
+            className="btn bg-white border rounded-pill px-3 py-2 shadow-sm small fw-semibold text-dark d-none d-sm-inline-flex align-items-center gap-2"
+            style={{ fontSize: "0.8rem" }}
+            onClick={() => setOpen(true)}
+          >
+            <Sparkles size={14} className="text-success" />
+            <span>Need a recipe? Ask me!</span>
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-fm-primary rounded-circle shadow-lg d-inline-flex align-items-center justify-content-center"

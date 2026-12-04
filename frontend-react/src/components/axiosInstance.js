@@ -46,7 +46,10 @@ axiosInstance.get = function cachedGet(url, config) {
 
 const originalPost = axiosInstance.post.bind(axiosInstance);
 axiosInstance.post = function invalidatingPost(url, data, config) {
-  if (typeof url === "string" && url.includes("/reviews/")) {
+  if (
+    typeof url === "string" &&
+    (url.includes("/reviews/") || url.includes("/orders/"))
+  ) {
     for (const key of responseCache.keys()) {
       if (key.startsWith("/products/")) responseCache.delete(key);
     }

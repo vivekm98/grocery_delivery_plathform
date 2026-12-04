@@ -33,10 +33,14 @@ class ProductSerializer(serializers.ModelSerializer):
         ]
 
     def get_avg_rating(self, obj) -> float:
+        if hasattr(obj, "avg_rating_val"):
+            return round(float(obj.avg_rating_val), 1) if obj.avg_rating_val is not None else 0.0
         agg = obj.reviews.aggregate(avg=Avg('rating'))
         return round(float(agg['avg']), 1) if agg['avg'] is not None else 0.0
 
     def get_review_count(self, obj) -> int:
+        if hasattr(obj, "review_count_val"):
+            return int(obj.review_count_val or 0)
         return obj.reviews.count()
 
 

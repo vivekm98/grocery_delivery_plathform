@@ -1,5 +1,6 @@
 from django_filters import rest_framework
 from django.core.cache import cache
+from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, generics, status
@@ -106,7 +107,14 @@ class UnitRetrieveView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class ProductListView(generics.ListCreateAPIView):
-    queryset = Product.objects.all().order_by("id")
+    queryset = (
+        Product.objects.select_related("category", "unit")
+        .annotate(
+            avg_rating_val=Avg("reviews__rating"),
+            review_count_val=Count("reviews"),
+        )
+        .order_by("id")
+    )
     serializer_class = ProductSerializer
     pagination_class = ProductPagination
 
@@ -139,13 +147,26 @@ class ProductListView(generics.ListCreateAPIView):
 
 
 class ProductRetrieView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Product.objects.all()
+    queryset = Product.objects.select_related("category", "unit").annotate(
+        avg_rating_val=Avg("reviews__rating"),
+        review_count_val=Count("reviews"),
+    )
     serializer_class = ProductSerializer
 
     def get_permissions(self):
         if self.request.method == "GET":
             return [AllowAny()]
         return [IsAdminUser()]
+
+    def retrieve(self, request, *args, **kwargs):
+        version = cache.get("products_cache_version", 1)
+        cache_key = f"product:v{version}:{kwargs.get('pk')}"
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+        response = super().retrieve(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=60 * 15)
+        return response
 
     def perform_update(self, serializer):
         serializer.save()

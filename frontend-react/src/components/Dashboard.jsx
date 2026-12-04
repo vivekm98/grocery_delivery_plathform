@@ -13,6 +13,7 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Star,
   Truck,
 } from "lucide-react";
@@ -220,7 +221,7 @@ const Dashboard = () => {
                   Get the freshest fruits, organic vegetables, dairy, and daily essentials delivered straight to your doorstep.
                 </p>
 
-                <div className="d-flex flex-wrap gap-3 mb-4">
+                <div className="d-flex flex-wrap gap-2 gap-sm-3 mb-2">
                   <button
                     type="button"
                     onClick={scrollToCatalog}
@@ -238,7 +239,20 @@ const Dashboard = () => {
                   >
                     EXPLORE DEALS
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent("grocify:open-chat"))}
+                    className="btn bg-white border border-success border-opacity-50 text-success btn-lg px-3 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
+                    style={{ borderRadius: "10px", fontSize: "0.95rem" }}
+                  >
+                    <Sparkles size={16} />
+                    <span>Ask Kitchen Assistant</span>
+                  </button>
                 </div>
+
+                <p className="text-muted small mb-4">
+                  💡 <strong>Tip:</strong> Ask our Kitchen Assistant for any recipe, check prices, or add ingredients to cart in 1 click.
+                </p>
 
                 {/* 4 TRUST BADGES */}
                 <div className="row g-2 pt-2">

@@ -34,7 +34,9 @@ const Footer = () => {
               <li><Link to="/">Home</Link></li>
               <li><Link to="/dashboard">Shop Now</Link></li>
               <li><Link to="/subscriptions">Subscriptions</Link></li>
-              <li><Link to="/support">Contact Us</Link></li>
+              <li><Link to="/recipes">My Recipes</Link></li>
+              <li><Link to="/about">About Us</Link></li>
+              <li><Link to="/contact">Contact Us</Link></li>
             </ul>
           </div>
 
@@ -55,7 +57,7 @@ const Footer = () => {
             <h6 className="text-white fw-bold small text-uppercase mb-3">Contact Us</h6>
             <ul className="list-unstyled d-flex flex-column gap-2 small opacity-75">
               <li className="d-flex align-items-center gap-2">
-                <MapPin size={15} className="flex-shrink-0" /> Maharashtra, India
+                <MapPin size={15} className="flex-shrink-0" /> Delivering Across India
               </li>
               <li className="d-flex align-items-center gap-2">
                 <Phone size={15} className="flex-shrink-0" /> +91 93700 90497
@@ -70,7 +72,7 @@ const Footer = () => {
           <div className="col-lg-2 col-md-6">
             <h6 className="text-white fw-bold small text-uppercase mb-3">We Accept</h6>
             <div className="d-flex flex-wrap gap-2">
-              {["COD", "UPI", "GPay", "PhonePe", "Demo Card"].map((badge) => (
+              {["COD", "UPI", "GPay", "PhonePe", "Card"].map((badge) => (
                 <span
                   key={badge}
                   className="badge bg-white text-dark fw-semibold px-2 py-1"

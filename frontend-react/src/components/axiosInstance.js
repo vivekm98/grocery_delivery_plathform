@@ -8,6 +8,52 @@ const axiosInstance = axios.create({
   },
 });
 
+// Client-side TTL cache & request deduplication for public catalog GET requests
+const CATALOG_CACHE_TTL_MS = 2 * 60 * 1000;
+const responseCache = new Map();
+const inFlightRequests = new Map();
+
+const isCacheableCatalogUrl = (url = "") =>
+  url.startsWith("/categories/") ||
+  url.startsWith("/posters/") ||
+  url.startsWith("/products/");
+
+const originalGet = axiosInstance.get.bind(axiosInstance);
+axiosInstance.get = function cachedGet(url, config) {
+  if (!config?.params && isCacheableCatalogUrl(url)) {
+    const cached = responseCache.get(url);
+    if (cached && Date.now() - cached.ts < CATALOG_CACHE_TTL_MS) {
+      return Promise.resolve(cached.response);
+    }
+    if (inFlightRequests.has(url)) {
+      return inFlightRequests.get(url);
+    }
+    const req = originalGet(url, config)
+      .then((res) => {
+        responseCache.set(url, { ts: Date.now(), response: res });
+        inFlightRequests.delete(url);
+        return res;
+      })
+      .catch((err) => {
+        inFlightRequests.delete(url);
+        throw err;
+      });
+    inFlightRequests.set(url, req);
+    return req;
+  }
+  return originalGet(url, config);
+};
+
+const originalPost = axiosInstance.post.bind(axiosInstance);
+axiosInstance.post = function invalidatingPost(url, data, config) {
+  if (typeof url === "string" && url.includes("/reviews/")) {
+    for (const key of responseCache.keys()) {
+      if (key.startsWith("/products/")) responseCache.delete(key);
+    }
+  }
+  return originalPost(url, data, config);
+};
+
 // Request interceptor
 axiosInstance.interceptors.request.use(
   function (config) {

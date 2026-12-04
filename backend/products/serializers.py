@@ -75,3 +75,16 @@ class UserRecipeSerializer(serializers.ModelSerializer):
         if len(cleaned) < 2:
             raise serializers.ValidationError("Recipe title must be at least 2 characters.")
         return cleaned
+
+    def validate_steps(self, value):
+        if not isinstance(value, list) or len(value) > 50:
+            raise serializers.ValidationError("Steps must be a list of at most 50 items.")
+        return [str(s).strip() for s in value if str(s).strip()]
+
+    def validate_ingredients(self, value):
+        if not isinstance(value, list) or len(value) > 50:
+            raise serializers.ValidationError("Ingredients must be a list of at most 50 items.")
+        for item in value:
+            if not isinstance(item, dict):
+                raise serializers.ValidationError("Each ingredient must be an object.")
+        return value

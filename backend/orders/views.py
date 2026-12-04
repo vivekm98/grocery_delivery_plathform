@@ -1,6 +1,7 @@
+from django.core.cache import cache
+from django.db import transaction
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
-from django.db import transaction
 
 from .models import Order, OrderItem, OrderStatus
 from carts.models import CartItem, Cart
@@ -29,7 +30,7 @@ class OrderCreateAPIView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         items = request.data.get("items", [])
 
-        if not items:
+        if not isinstance(items, list) or not items:
             return Response(
                 {"error": "No items provided"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -120,6 +121,9 @@ class OrderCreateAPIView(generics.CreateAPIView):
                     product=product
                 ).delete()
 
+        version = cache.get("products_cache_version", 1)
+        cache.set("products_cache_version", version + 1)
+
         serializer = self.get_serializer(order)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -156,5 +160,8 @@ class OrderCancelAPIView(generics.GenericAPIView):
         cancelled_status, _ = OrderStatus.objects.get_or_create(status="Cancelled")
         order.status = cancelled_status
         order.save()
+
+        version = cache.get("products_cache_version", 1)
+        cache.set("products_cache_version", version + 1)
 
         return Response(self.get_serializer(order).data, status=status.HTTP_200_OK)
